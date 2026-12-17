@@ -1,0 +1,2977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<title>NGCS → NexQA HIVE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=72:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  /* ── SAP Fiori Horizon – design tokens ───────────────────────────────── */
+  :root {
+    /* Brand */
+    --sap-blue:          #0070F2;
+    --sap-blue-dark:     #0064D9;
+    --sap-blue-light:    #EBF5FE;
+    --sap-blue-active:   #0057C2;
+
+    /* Semantic */
+    --sap-success:       #256F3A;
+    --sap-success-bg:    #F5FAF5;
+    --sap-success-border:#BBE2C2;
+    --sap-warn:          #E76500;
+    --sap-warn-bg:       #FEF7F1;
+    --sap-warn-border:   #FAC364;
+    --sap-error:         #BB0000;
+    --sap-error-bg:      #FFF1F1;
+    --sap-error-border:  #F8A5A5;
+    --sap-info:          #0070F2;
+    --sap-info-bg:       #EBF5FE;
+
+    /* Neutrals */
+    --sap-bg:            #F5F6F7;     /* page background */
+    --sap-shell:         #1B2A4A;     /* shell bar */
+    --sap-shell-text:    #FFFFFF;
+    --sap-surface:       #FFFFFF;     /* card / tile */
+    --sap-surface2:      #F5F6F7;     /* input / secondary bg */
+    --sap-border:        #D9D9D9;
+    --sap-border-focus:  #0070F2;
+    --sap-text:          #1D2D3E;     /* Base Text */
+    --sap-text-2:        #32363A;     /* secondary text */
+    --sap-muted:         #6A6D70;     /* Label / placeholder */
+    --sap-disabled:      #BDBDBD;
+
+    /* Misc */
+    --sap-radius-sm:     0.25rem;
+    --sap-radius:        0.5rem;
+    --sap-shadow:        0 2px 8px rgba(0,0,0,.08), 0 0 2px rgba(0,0,0,.06);
+    --sap-font:          '72', '72full', Arial, Helvetica, sans-serif;
+  }
+
+  /* ── Reset ────────────────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--sap-bg);
+    color: var(--sap-text);
+    font-family: var(--sap-font);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ── Shell Bar ────────────────────────────────────────────────────────── */
+  .sap-shell {
+    width: 100%;
+    background: var(--sap-shell);
+    height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 0 1.5rem;
+    gap: 12px;
+    box-shadow: 0 2px 4px rgba(0,0,0,.2);
+    flex-shrink: 0;
+  }
+  .sap-shell-logo {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sap-shell-logo .sap-diamond {
+    width: 22px; height: 22px;
+    background: var(--sap-blue);
+    clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+    flex-shrink: 0;
+  }
+  .sap-shell-divider {
+    width: 1px; height: 20px;
+    background: rgba(255,255,255,.25);
+  }
+  .sap-shell-app {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: rgba(255,255,255,.85);
+    letter-spacing: .2px;
+  }
+
+  /* ── Page wrapper ─────────────────────────────────────────────────────── */
+  .page-wrap {
+    width: 100%;
+    max-width: 1140px;
+    padding: 1.5rem 1rem 4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* ── Page title (Dynamic Page Header style) ───────────────────────────── */
+  .page-header {
+    padding: 1rem 0 1.25rem;
+    border-bottom: 1px solid var(--sap-border);
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .page-header-left h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--sap-text);
+    letter-spacing: -0.2px;
+  }
+  .page-header-left p {
+    font-size: 0.8rem;
+    color: var(--sap-muted);
+    margin-top: 3px;
+  }
+
+  /* ── Connection Status Bar ────────────────────────────────────────────── */
+  #status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px 4px 8px;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+    cursor: default;
+    transition: background .25s, border-color .25s, color .25s;
+  }
+  .status-pill .s-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+  .status-pill .s-label {
+    color: inherit;
+    opacity: .7;
+    margin-right: 2px;
+  }
+  .status-pill .s-text { color: inherit; }
+
+  /* States */
+  .status-pill.ok {
+    background: var(--sap-success-bg);
+    border-color: var(--sap-success-border);
+    color: var(--sap-success);
+  }
+  .status-pill.err {
+    background: var(--sap-error-bg);
+    border-color: var(--sap-error-border);
+    color: var(--sap-error);
+  }
+  .status-pill.checking {
+    background: var(--sap-warn-bg);
+    border-color: var(--sap-warn-border);
+    color: var(--sap-warn);
+  }
+  .status-pill.unknown {
+    background: var(--sap-surface2);
+    border-color: var(--sap-border);
+    color: var(--sap-muted);
+  }
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.3; }
+  }
+  .status-pill.checking .s-dot { animation: pulse-dot 1.2s ease-in-out infinite; }
+
+  /* ── Card (ObjectPageSection / Tile) ─────────────────────────────────── */
+  .card {
+    background: var(--sap-surface);
+    border: 1px solid var(--sap-border);
+    border-radius: var(--sap-radius);
+    padding: 1.25rem 1.5rem;
+    width: 100%;
+    box-shadow: var(--sap-shadow);
+  }
+  .card + .card { margin-top: 1rem; }
+  .card-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    color: var(--sap-muted);
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--sap-blue);
+    display: inline-block;
+  }
+
+  /* ── Input row ────────────────────────────────────────────────────────── */
+  .input-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: stretch;
+    margin-top: 1rem;
+  }
+  .input-row input {
+    flex: 1;
+    background: var(--sap-surface);
+    border: 1px solid var(--sap-border);
+    border-radius: var(--sap-radius-sm);
+    color: var(--sap-text);
+    font-size: 0.875rem;
+    font-family: var(--sap-font);
+    padding: 0.5rem 0.75rem;
+    outline: none;
+    height: 36px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .input-row input:focus {
+    border-color: var(--sap-border-focus);
+    box-shadow: 0 0 0 2px rgba(0,112,242,.15);
+  }
+  .input-row input::placeholder { color: var(--sap-muted); }
+
+  /* ── Buttons ──────────────────────────────────────────────────────────── */
+  .btn {
+    border: 1px solid transparent;
+    border-radius: var(--sap-radius-sm);
+    cursor: pointer;
+    font-family: var(--sap-font);
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 0 1rem;
+    height: 36px;
+    line-height: 34px;
+    transition: background .15s, border-color .15s, box-shadow .15s;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:active { opacity: .88; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Emphasized (primary) */
+  .btn-primary {
+    background: var(--sap-blue);
+    border-color: var(--sap-blue);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--sap-blue-dark);
+    border-color: var(--sap-blue-dark);
+  }
+
+  /* Positive (success) */
+  .btn-success {
+    background: var(--sap-success);
+    border-color: var(--sap-success);
+    color: #fff;
+  }
+  .btn-success:hover:not(:disabled) { filter: brightness(1.1); }
+
+  /* Attention (warn) */
+  .btn-warn {
+    background: var(--sap-warn);
+    border-color: var(--sap-warn);
+    color: #fff;
+  }
+
+  /* Negative (error) */
+  .btn-danger {
+    background: var(--sap-error);
+    border-color: var(--sap-error);
+    color: #fff;
+  }
+
+  /* Ghost / transparent */
+  .btn-ghost {
+    background: transparent;
+    border-color: var(--sap-border);
+    color: var(--sap-text-2);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--sap-surface2);
+    border-color: var(--sap-blue);
+    color: var(--sap-blue);
+  }
+
+  .btn-sm { height: 28px; line-height: 26px; padding: 0 0.75rem; font-size: 0.8rem; }
+
+  /* Delete button — subtle until hover */
+  .btn-delete {
+    background: transparent;
+    border-color: var(--sap-border);
+    color: var(--sap-muted);
+  }
+  .btn-delete:hover:not(:disabled) {
+    background: var(--sap-error-bg);
+    border-color: var(--sap-error);
+    color: var(--sap-error);
+  }
+
+  /* ── Overall progress bar ─────────────────────────────────────────────── */
+  #overall-bar-wrap {
+    display: none;
+    margin-bottom: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--sap-info-bg);
+    border: 1px solid rgba(0,112,242,.2);
+    border-radius: var(--sap-radius-sm);
+  }
+  #overall-bar-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--sap-muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  #overall-pct { color: var(--sap-blue); font-weight: 700; }
+  #overall-bar-track {
+    height: 6px;
+    background: rgba(0,112,242,.12);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  #overall-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 3px;
+    background: var(--sap-blue);
+    transition: width .5s ease;
+  }
+
+  /* ── Progress panel — Option C timeline ──────────────────────────────── */
+  #progress-panel {
+    display: none;
+    flex-direction: column;
+    gap: 0;
+    margin: 4px 0 8px;
+  }
+
+  /* Horizontal step track */
+  .prog-track {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .prog-track-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex: 1;           /* each step takes equal width so msg aligns under dot */
+    min-width: 0;
+  }
+  .prog-icon {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.72rem; font-weight: 700;
+    flex-shrink: 0;
+    background: var(--sap-surface);
+    border: 2px solid var(--sap-border);
+    color: var(--sap-muted);
+    transition: all .25s;
+    position: relative;
+    z-index: 1;
+  }
+  .prog-track-step.active .prog-icon { background: var(--sap-blue);   border-color: var(--sap-blue);   color: #fff; box-shadow: 0 0 0 3px rgba(0,112,242,.18); }
+  .prog-track-step.done   .prog-icon { background: var(--sap-success); border-color: var(--sap-success); color: #fff; font-size: 0.9rem; }
+  .prog-track-step.error  .prog-icon { background: var(--sap-error);   border-color: var(--sap-error);   color: #fff; }
+
+  .prog-step-name {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--sap-muted);
+    transition: color .25s;
+    text-align: center;
+    line-height: 1.3;
+    padding: 0 4px;
+  }
+  .prog-track-step.active .prog-step-name { color: var(--sap-blue); }
+  .prog-track-step.done   .prog-step-name { color: var(--sap-success); }
+  .prog-track-step.error  .prog-step-name { color: var(--sap-error); }
+
+  /* Per-step live message — only visible on active step */
+  .prog-step-msg {
+    display: none;
+    font-size: 0.72rem;
+    color: var(--sap-blue);
+    text-align: center;
+    padding: 3px 4px;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+  .prog-track-step.active .prog-step-msg { display: block; }
+
+  /* Elapsed timer row — only on active step */
+  .prog-step-elapsed {
+    display: none;
+    font-size: 0.68rem;
+    font-family: 'Courier New', monospace;
+    color: var(--sap-muted);
+    text-align: center;
+  }
+  .prog-track-step.active .prog-step-elapsed { display: block; }
+
+  /* Connector line — sits between step columns, vertically centred with the dot */
+  .prog-connector {
+    flex: 0 0 24px;
+    height: 2px;
+    background: var(--sap-border);
+    margin-top: 13px;   /* half of 28px icon = align with dot centre */
+    transition: background .3s;
+    flex-shrink: 0;
+  }
+  .prog-connector.done { background: var(--sap-success); }
+
+  /* Spinner inside the active step icon area */
+  .prog-spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(0,112,242,.25);
+    border-top-color: var(--sap-blue);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    flex-shrink: 0;
+    display: none;
+    margin: 2px auto 0;
+  }
+  .prog-track-step.active .prog-spinner { display: block; }
+
+  /* kept for JS compat but hidden */
+  .prog-bar-track { display: none; }
+  .prog-bar-fill  { display: none; }
+  .prog-times     { display: none; }
+  .prog-msg       { display: none; }
+  .prog-status-row { display: none; }
+
+  /* ── Jira panel row — above all progress steps ───────────────────────── */
+  #jira-panel-wrap {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    width: 80%;
+    margin: 0 auto 1rem;
+  }
+  #jira-panel-wrap.visible { display: flex; }
+  .jira-panel { width: 100%; box-sizing: border-box; }
+
+  /* ── Jira detail panel ────────────────────────────────────────────────── */
+  .jira-panel {
+    background: var(--sap-surface);
+    border: 1px solid var(--sap-border);
+    border-radius: var(--sap-radius-sm);
+    overflow: hidden;
+    font-size: 0.8rem;
+    box-shadow: var(--sap-shadow);
+  }
+  .jira-panel-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--sap-blue);
+    border-bottom: 1px solid var(--sap-border);
+  }
+  .jira-panel-head .ji-key {
+    font-weight: 700;
+    color: #fff;
+    font-size: 0.82rem;
+  }
+  .jira-panel-head .ji-type {
+    font-size: 0.7rem;
+    background: rgba(255,255,255,.2);
+    color: #fff;
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-weight: 600;
+  }
+  .jira-panel-head .ji-status {
+    font-size: 0.7rem;
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-weight: 600;
+    margin-left: auto;
+  }
+  .ji-status.todo       { background: rgba(255,255,255,.15); color: #fff; }
+  .ji-status.inprogress { background: #FFD700; color: #1D2D3E; }
+  .ji-status.done-s     { background: #ABE2B5; color: #256F3A; }
+
+  .jira-fields {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .jira-field {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .jf-label {
+    font-size: 0.7rem;
+    color: var(--sap-muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    min-width: 68px;
+    flex-shrink: 0;
+  }
+  .jf-val {
+    color: var(--sap-text);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+  .jf-val.priority-high   { color: var(--sap-error);   font-weight: 700; }
+  .jf-val.priority-medium { color: var(--sap-warn);    font-weight: 600; }
+  .jf-val.priority-low    { color: var(--sap-success); }
+
+  .jira-labels { display: flex; flex-wrap: wrap; gap: 4px; }
+  .instr-hist-item:hover { background: var(--sap-blue-light); }
+  .instr-hist-item:last-child { border-bottom: none !important; }
+  .jira-label-badge, .jira-label {
+    background: var(--sap-info-bg);
+    color: var(--sap-blue);
+    border: 1px solid rgba(0,112,242,.25);
+    border-radius: 2px;
+    padding: 1px 6px;
+    font-size: 0.68rem;
+    font-weight: 600;
+  }
+  a.jira-label-link {
+    text-decoration: none;
+    cursor: pointer;
+  }
+  a.jira-label-link:hover {
+    background: rgba(0,112,242,.15);
+    border-color: var(--sap-blue);
+    text-decoration: underline;
+  }
+  .jira-summary-text {
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    color: var(--sap-text);
+    line-height: 1.5;
+    border-top: 1px solid var(--sap-border);
+    max-height: 160px;
+    overflow-y: auto;
+    background: var(--sap-surface2);
+  }
+  .jira-desc-section { border-top: 1px solid var(--sap-border); }
+  .jira-desc-toggle {
+    width: 100%;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px 12px;
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--sap-blue);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--sap-font);
+    letter-spacing: .3px;
+    text-transform: uppercase;
+  }
+  .jira-desc-toggle:hover { background: var(--sap-blue-light); }
+  .jira-desc-body {
+    display: none;
+    padding: 8px 12px;
+    font-size: 0.77rem;
+    color: var(--sap-muted);
+    line-height: 1.55;
+    max-height: 130px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    border-top: 1px solid var(--sap-border);
+    background: var(--sap-surface2);
+  }
+  .jira-desc-body.open { display: block; }
+
+  /* ── Result summary ───────────────────────────────────────────────────── */
+  #result-box { display: none; margin-top: 1.25rem; }
+  .result-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--sap-success-bg);
+    border: 1px solid var(--sap-success-border);
+    border-left: 4px solid var(--sap-success);
+    border-radius: var(--sap-radius-sm);
+    margin-bottom: 1rem;
+  }
+  .result-badge {
+    background: var(--sap-success);
+    color: #fff;
+    border-radius: 1rem;
+    padding: 3px 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .result-info { flex: 1; }
+  .result-info strong { font-size: 0.95rem; color: var(--sap-text); }
+  .result-info span   { display: block; font-size: 0.78rem; color: var(--sap-muted); margin-top: 2px; }
+
+  /* ── TC preview table ─────────────────────────────────────────────────── */
+  .preview-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--sap-border);
+    border-radius: var(--sap-radius-sm);
+    overflow: hidden;
+  }
+  .preview-table th {
+    text-align: left;
+    padding: 7px 10px;
+    background: var(--sap-surface2);
+    color: var(--sap-muted);
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--sap-border);
+  }
+  .preview-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--sap-border);
+    vertical-align: top;
+    color: var(--sap-text);
+    line-height: 1.45;
+  }
+  .preview-table tr:last-child td { border-bottom: none; }
+  .preview-table tr:hover td { background: var(--sap-blue-light); }
+  .tc-id {
+    font-family: 'Courier New', monospace;
+    color: var(--sap-blue);
+    white-space: nowrap;
+    font-weight: 700;
+  }
+  .tc-type {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+  .tc-type.F   { background: rgba(0,112,242,.1);  color: var(--sap-blue);    border: 1px solid rgba(0,112,242,.3); }
+  .tc-type.R   { background: rgba(107,58,156,.1); color: #6B3A9C;            border: 1px solid rgba(107,58,156,.3); }
+  .tc-type.E   { background: rgba(231,101,0,.1);  color: var(--sap-warn);    border: 1px solid rgba(231,101,0,.3); }
+  .tc-type.N   { background: rgba(187,0,0,.1);    color: var(--sap-error);   border: 1px solid rgba(187,0,0,.3); }
+  .tc-type.E2E { background: rgba(30,58,95,.12);  color: #1E3A5F;            border: 1px solid rgba(30,58,95,.35); }
+
+  /* ── Save area ────────────────────────────────────────────────────────── */
+  .save-area { display: flex; flex-direction: column; gap: 8px; }
+  .save-btn-row { display: flex; gap: 8px; align-items: center; }
+  .saved-path-display {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--sap-success-bg);
+    border: 1px solid var(--sap-success-border);
+    border-left: 3px solid var(--sap-success);
+    border-radius: var(--sap-radius-sm);
+    font-size: 0.8rem;
+  }
+  .saved-path-display .path-label {
+    color: var(--sap-muted);
+    white-space: nowrap;
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+  }
+  .saved-path-display .path-val {
+    font-family: 'Courier New', monospace;
+    color: var(--sap-success);
+    word-break: break-all;
+    flex: 1;
+    font-size: 0.78rem;
+  }
+
+  /* ── History card ─────────────────────────────────────────────────────── */
+  #history-list { }
+  .history-item {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--sap-surface2);
+    border: 1px solid var(--sap-border);
+    border-left: 3px solid var(--sap-border);
+    border-radius: var(--sap-radius-sm);
+    transition: border-color .2s, background .2s;
+  }
+  .history-item:hover {
+    background: var(--sap-blue-light);
+    border-color: var(--sap-blue);
+    border-left-color: var(--sap-blue);
+  }
+  .history-id {
+    font-family: 'Courier New', monospace;
+    font-weight: 700;
+    color: var(--sap-blue);
+    min-width: 130px;
+    max-width: 220px;
+    font-size: 0.85rem;
+    word-break: break-all;
+    line-height: 1.4;
+  }
+  .history-meta { flex: 1; }
+  .history-meta .path-link {
+    font-family: 'Courier New', monospace;
+    font-size: 0.78rem;
+    color: var(--sap-blue);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border-bottom: 1px dashed var(--sap-blue);
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+    padding: 0;
+    font-family: 'Courier New', monospace;
+  }
+  .history-meta .path-link:hover { color: var(--sap-blue-dark); border-bottom-style: solid; }
+  .history-meta .path-dir {
+    font-size: 0.72rem;
+    color: var(--sap-muted);
+    margin-top: 2px;
+    word-break: break-all;
+  }
+  .history-meta .meta-row {
+    font-size: 0.72rem;
+    color: var(--sap-disabled);
+    margin-top: 2px;
+  }
+  .badge-count {
+    background: var(--sap-info-bg);
+    color: var(--sap-blue);
+    border: 1px solid rgba(0,112,242,.25);
+    border-radius: 1rem;
+    padding: 2px 10px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .history-empty {
+    color: var(--sap-muted);
+    font-size: 0.85rem;
+    text-align: center;
+    padding: 1.5rem 0;
+  }
+
+  /* ── Modal ────────────────────────────────────────────────────────────── */
+  #modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(29,45,62,.5);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  #modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--sap-surface);
+    border: 1px solid var(--sap-border);
+    border-radius: var(--sap-radius);
+    box-shadow: 0 8px 32px rgba(0,0,0,.18);
+    width: 100%;
+    max-width: 480px;
+    animation: popIn .18s ease;
+    overflow: hidden;
+  }
+  @keyframes popIn {
+    from { transform: translateY(-12px) scale(.97); opacity: 0; }
+    to   { transform: translateY(0)     scale(1);   opacity: 1; }
+  }
+  .modal-header {
+    background: var(--sap-warn-bg);
+    border-bottom: 1px solid var(--sap-warn-border);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .modal-header h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--sap-warn);
+  }
+  .modal-body { padding: 16px 20px; }
+  .modal-body p { color: var(--sap-text-2); font-size: 0.85rem; line-height: 1.55; margin-bottom: 12px; }
+  .modal-body p:last-of-type { margin-bottom: 0; }
+  .modal .path-display {
+    background: var(--sap-surface2);
+    border: 1px solid var(--sap-border);
+    border-radius: var(--sap-radius-sm);
+    padding: 7px 12px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.78rem;
+    color: var(--sap-success);
+    word-break: break-all;
+    margin: 10px 0;
+  }
+  .modal-footer {
+    padding: 12px 20px;
+    border-top: 1px solid var(--sap-border);
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    background: var(--sap-surface2);
+  }
+
+  /* ── Spinner ──────────────────────────────────────────────────────────── */
+  .spinner {
+    display: inline-block;
+    width: 13px; height: 13px;
+    border: 2px solid rgba(255,255,255,.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Toast / Message Strip ────────────────────────────────────────────── */
+  #toast {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    padding: 10px 18px;
+    border-radius: var(--sap-radius-sm);
+    font-size: 0.85rem;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all .25s;
+    pointer-events: none;
+    z-index: 200;
+    box-shadow: 0 4px 16px rgba(0,0,0,.15);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-left: 4px solid transparent;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.ok  { background: var(--sap-success-bg); border-left-color: var(--sap-success); color: var(--sap-success); }
+  #toast.err { background: var(--sap-error-bg);   border-left-color: var(--sap-error);   color: var(--sap-error); }
+
+  /* ── Setup Guide button ───────────────────────────────────────────────────── */
+  .setup-guide-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: var(--sap-radius-sm);
+    background: transparent; border: 1px solid var(--sap-border);
+    color: var(--sap-muted); font-size: 0.73rem; font-weight: 600;
+    cursor: pointer; transition: all .2s;
+  }
+  .setup-guide-btn:hover { background: var(--sap-blue-light); border-color: var(--sap-blue); color: var(--sap-blue); }
+
+  /* ── TC Mode toggle buttons (Option C chip style) ───────────────────────── */
+  .mode-btn {
+    padding: 4px 18px; border-radius: 20px;
+    border: 1.5px solid var(--sap-border); background: transparent;
+    font-size: 0.78rem; font-weight: 600; color: var(--sap-text-2);
+    font-family: var(--sap-font);
+    cursor: pointer; transition: all .15s;
+  }
+  .mode-btn:hover { border-color: var(--sap-blue); color: var(--sap-blue); background: var(--sap-blue-light); }
+  .mode-btn-active-standard { background: var(--sap-blue); border-color: var(--sap-blue); color: #fff; }
+  .mode-btn-active-concise  { background: #059669;         border-color: #059669;         color: #fff; }
+  .mode-btn-active-both     { background: #7C3AED;         border-color: #7C3AED;         color: #fff; }
+  .mode-btn-active-standard:hover { background: var(--sap-blue-dark); border-color: var(--sap-blue-dark); color: #fff; }
+  .mode-btn-active-concise:hover  { background: #047857; border-color: #047857; color: #fff; }
+  .mode-btn-active-both:hover     { background: #6D28D9; border-color: #6D28D9; color: #fff; }
+
+  /* ── Pill help (?) button ─────────────────────────────────────────────────── */
+  .pill-help {
+    display: none; align-items: center; justify-content: center;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--sap-error); color: #fff;
+    font-size: 0.6rem; font-weight: 700; cursor: pointer;
+    border: none; margin-left: 2px; flex-shrink: 0;
+    transition: background .2s;
+  }
+  .pill-help:hover { background: #8b0000; }
+  .status-pill.err .pill-help { display: inline-flex; }
+
+  /* ── Pill tooltip ─────────────────────────────────────────────────────────── */
+  .pill-tooltip {
+    display: none; position: absolute; z-index: 200;
+    background: #1D2D3E; color: #fff;
+    border-radius: var(--sap-radius); padding: 10px 14px;
+    font-size: 0.75rem; line-height: 1.6; white-space: pre-line;
+    box-shadow: 0 4px 16px rgba(0,0,0,.25);
+    max-width: 340px; min-width: 220px;
+    margin-top: 4px;
+  }
+  .pill-tooltip.visible { display: block; }
+  .pill-tooltip code {
+    background: rgba(255,255,255,.15); padding: 1px 5px;
+    border-radius: 3px; font-family: monospace; font-size: 0.72rem;
+  }
+  #status-bar { position: relative; }
+
+  /* ── Setup Guide Modal ────────────────────────────────────────────────────── */
+  .sg-overlay {
+    display: none; position: fixed; inset: 0; z-index: 500;
+    background: rgba(0,0,0,.45); align-items: center; justify-content: center;
+  }
+  .sg-overlay.open { display: flex; }
+  .sg-modal {
+    background: var(--sap-surface); border-radius: var(--sap-radius);
+    box-shadow: 0 8px 32px rgba(0,0,0,.2);
+    width: min(720px, 95vw); max-height: 82vh;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sg-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px; border-bottom: 1px solid var(--sap-border);
+    flex-shrink: 0;
+  }
+  .sg-header h2 { font-size: 1rem; font-weight: 700; color: var(--sap-text); }
+  .sg-close {
+    background: none; border: none; font-size: 1.2rem;
+    color: var(--sap-muted); cursor: pointer; padding: 2px 6px;
+    border-radius: 4px; transition: background .2s;
+  }
+  .sg-close:hover { background: var(--sap-surface2); }
+  .sg-tabs {
+    display: flex; gap: 0; border-bottom: 1px solid var(--sap-border);
+    flex-shrink: 0; padding: 0 20px;
+  }
+  .sg-tab {
+    padding: 9px 16px; font-size: 0.8rem; font-weight: 600;
+    color: var(--sap-muted); cursor: pointer; border: none;
+    background: none; border-bottom: 2px solid transparent;
+    transition: all .2s; white-space: nowrap;
+  }
+  .sg-tab.active { color: var(--sap-blue); border-bottom-color: var(--sap-blue); }
+  .sg-tab:hover:not(.active) { color: var(--sap-text); background: var(--sap-surface2); }
+  .sg-body { overflow-y: auto; padding: 20px; flex: 1; }
+  .sg-panel { display: none; }
+  .sg-panel.active { display: block; }
+  .sg-step {
+    display: flex; gap: 12px; margin-bottom: 14px;
+    padding: 10px 14px; background: var(--sap-surface2);
+    border-radius: var(--sap-radius-sm); border-left: 3px solid var(--sap-blue);
+  }
+  .sg-step-num {
+    flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--sap-blue); color: #fff;
+    font-size: 0.7rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sg-step-body { flex: 1; font-size: 0.8rem; line-height: 1.6; color: var(--sap-text); }
+  .sg-step-body strong { color: var(--sap-text); }
+  .sg-step-body code {
+    background: #e8edf2; padding: 1px 5px; border-radius: 3px;
+    font-family: monospace; font-size: 0.75rem;
+  }
+  .sg-note {
+    padding: 8px 12px; background: var(--sap-info-bg);
+    border-left: 3px solid var(--sap-blue);
+    border-radius: var(--sap-radius-sm); font-size: 0.78rem;
+    color: var(--sap-text-2); margin-bottom: 14px;
+  }
+  .sg-warn {
+    padding: 8px 12px; background: var(--sap-warn-bg);
+    border-left: 3px solid var(--sap-warn);
+    border-radius: var(--sap-radius-sm); font-size: 0.78rem;
+    color: var(--sap-text-2); margin-bottom: 14px;
+  }
+  .sg-section-title {
+    font-size: 0.78rem; font-weight: 700; color: var(--sap-muted);
+    text-transform: uppercase; letter-spacing: .5px;
+    margin: 16px 0 8px;
+  }
+  /* ── Option C collapsible panels (borderless, divider-line) ─────────────── */
+  .collapsible-panel {
+    border-top: 1px solid #EBEBEB;
+  }
+  .collapsible-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 0;
+    cursor: pointer;
+    user-select: none;
+  }
+  .collapsible-header:hover .collapsible-title { color: var(--sap-blue); }
+  .collapsible-title  { font-size: 0.82rem; font-weight: 600; color: var(--sap-text); }
+  .collapsible-hint   { font-size: 0.74rem; color: var(--sap-muted); flex: 1; }
+  .collapsible-chevron{ font-size: 0.7rem; color: var(--sap-muted); margin-left: auto; }
+  .collapsible-body   { padding: 0 0 12px 15px; user-select: text; -webkit-user-select: text; }
+
+  /* ── Option C accent bar (left-edge colored line per section) ────────────── */
+  .c-accent-row {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px 0;
+  }
+  .c-accent-bar {
+    width: 3px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .c-accent-content { flex: 1; min-width: 0; }
+  .c-field-label {
+    font-size: 0.7rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .5px;
+    color: var(--sap-muted); margin-bottom: 6px;
+  }
+
+  /* ── Mode row (chips inline) ─────────────────────────────────────────────── */
+  .mode-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 12px 0;
+    border-top: 1px solid #EBEBEB;
+  }
+  .mode-row-label {
+    font-size: 0.7rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .5px;
+    color: var(--sap-muted); margin-right: 4px; white-space: nowrap;
+  }
+
+  /* ── Wide flat CTA (Option C) ────────────────────────────────────────────── */
+  .btn-cta {
+    width: 100%; height: 42px; border: none; border-radius: 6px;
+    background: var(--sap-blue); color: #fff;
+    font-size: 0.925rem; font-weight: 700; font-family: var(--sap-font);
+    cursor: pointer; letter-spacing: .2px;
+    box-shadow: 0 4px 14px rgba(0,112,242,.28);
+    transition: box-shadow .15s, transform .1s, background .15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-cta:hover:not(:disabled) {
+    background: var(--sap-blue-dark);
+    box-shadow: 0 6px 20px rgba(0,112,242,.38);
+    transform: translateY(-1px);
+  }
+  .btn-cta:active:not(:disabled) { transform: translateY(0); }
+  .btn-cta:disabled { opacity: .42; cursor: not-allowed; box-shadow: none; transform: none; }
+
+  /* ── History table (Option C clean rows) ─────────────────────────────────── */
+  .hist-tbl { width: calc(100% + 3rem); margin: 0.5rem -1.5rem -1.25rem; border-collapse: collapse; font-size: 0.8rem; }
+  .hist-tbl th {
+    padding: 7px 20px; text-align: left;
+    font-size: 0.68rem; font-weight: 700; color: var(--sap-muted);
+    text-transform: uppercase; letter-spacing: .5px;
+    border-bottom: 2px solid #EAECF0; background: var(--sap-surface);
+  }
+  .hist-tbl td { padding: 10px 20px; border-bottom: 1px solid #F5F5F5; vertical-align: middle; }
+  .hist-tbl tr:last-child td { border-bottom: none; }
+  .hist-tbl tr:last-child td:first-child { border-bottom-left-radius: var(--sap-radius); }
+  .hist-tbl tr:last-child td:last-child  { border-bottom-right-radius: var(--sap-radius); }
+  .hist-tbl tr:hover td { background: var(--sap-blue-light); }
+</style>
+</head>
+<body>
+
+<!-- ── Setup Guide Modal (hidden by default) ─────────────────────────────── -->
+<div class="sg-overlay" id="sg-overlay" onclick="if(event.target===this)closeSG()">
+  <div class="sg-modal">
+    <div class="sg-header">
+      <h2>&#9881; Setup Guide</h2>
+      <button class="sg-close" onclick="closeSG()" title="Close">&#10005;</button>
+    </div>
+    <div class="sg-tabs">
+      <button class="sg-tab active" onclick="switchSGTab('sap',this)">SAP Users</button>
+      <button class="sg-tab" onclick="switchSGTab('oauth',this)">Local — OAuth</button>
+      <button class="sg-tab" onclick="switchSGTab('apikey',this)">Local — API Key</button>
+    </div>
+    <div class="sg-body">
+
+      <!-- TAB: SAP Users -->
+      <div class="sg-panel active" id="sg-sap">
+        <div class="sg-note">For SAP employees on Azure Virtual Desktop using the Hyperspace LLM proxy. No personal API key needed.</div>
+        <div class="sg-warn">&#9888; You must be on SAP VPN or Azure VDI to reach the Jira MCP server.</div>
+        <div class="sg-section-title">Full guide with screenshots</div>
+        <div class="sg-step">
+          <div class="sg-step-num">&#128196;</div>
+          <div class="sg-step-body">Open <strong>docs/Installation_ClaudeCode_SAP.pptx</strong> for step-by-step screenshots of the full AVD + Hyperspace setup.</div>
+        </div>
+        <div class="sg-section-title">Summary of steps</div>
+        <div class="sg-step"><div class="sg-step-num">1</div><div class="sg-step-body"><strong>Access SAP DesktopCloud</strong><br>Go to <code>https://access.co.sap.com/AccessPortal</code> → EMEA → Office Project WTS and VDI → Azure MFA. Login with SAP credentials.</div></div>
+        <div class="sg-step"><div class="sg-step-num">2</div><div class="sg-step-body"><strong>Create Azure Virtual Desktop (AVD)</strong><br>Click DesktopCloud → Add new VM → select nearest region → Compute size: Standard_E4s_v5 → Create. Takes up to 15 minutes.</div></div>
+        <div class="sg-step"><div class="sg-step-num">3</div><div class="sg-step-body"><strong>Connect via Windows App</strong><br>Windows: install from Microsoft Store. macOS: install from App Store. Sign in with SAP credentials.</div></div>
+        <div class="sg-step"><div class="sg-step-num">4</div><div class="sg-step-body"><strong>Install Node.js</strong> (inside AVD)<br>Open browser in AVD → <code>https://nodejs.org/en/download</code> → download LTS → install with all defaults.</div></div>
+        <div class="sg-step"><div class="sg-step-num">5</div><div class="sg-step-body"><strong>Install Git Bash</strong> (inside AVD)<br>Navigate to <code>https://ai-docs.portal.hyperspace.tools.sap/llm-proxy/recipes/claude/</code> → select Windows → click Git download link → install with all defaults.</div></div>
+        <div class="sg-step"><div class="sg-step-num">6</div><div class="sg-step-body"><strong>Install Claude Code CLI</strong><br>Open PowerShell in AVD and run:<br><code>irm https://claude.ai/install.ps1 | iex</code><br>If that errors: <code>winget install Anthropic.ClaudeCode</code><br>Copy the path shown under "Setup Notes".</div></div>
+        <div class="sg-step"><div class="sg-step-num">7</div><div class="sg-step-body"><strong>Add Claude Code to PATH</strong><br>Search Windows → "Edit Environment Variables" → select Path → Edit → New → paste copied path → OK.</div></div>
+        <div class="sg-step"><div class="sg-step-num">8</div><div class="sg-step-body"><strong>Install Hyperspace LLM proxy</strong><br>Open Company Portal → search Hyperspace → Install.<br>Click green Hyperspace icon in system tray → "Understand and login with SAP" → close browser → open Hyperspace again → scroll down → <strong>Configure Claude Code</strong>.</div></div>
+        <div class="sg-step"><div class="sg-step-num">9</div><div class="sg-step-body"><strong>Verify Claude works</strong><br>Open PowerShell → type <code>claude</code> → press Enter → type <code>what is 2+2?</code> → you should get a response.</div></div>
+        <div class="sg-step"><div class="sg-step-num">10</div><div class="sg-step-body"><strong>Set up Jira MCP</strong><br>Follow <strong>docs/MCP_SAP_JIRA_SETUP.md</strong> — adds the <code>sap-jira-prod</code> MCP server with OAuth.</div></div>
+        <div class="sg-step"><div class="sg-step-num">11</div><div class="sg-step-body"><strong>Run setup.bat</strong><br>Double-click <code>setup.bat</code> in the NexQA Hive folder → choose OAuth (A) → it will run <code>npm install</code> and create config.json.</div></div>
+        <div class="sg-step"><div class="sg-step-num">12</div><div class="sg-step-body"><strong>Start the app</strong><br>Double-click <code>start.bat</code> → browser opens at <code>http://localhost:3131</code> → all pills should be green.</div></div>
+      </div>
+
+      <!-- TAB: Local OAuth -->
+      <div class="sg-panel" id="sg-oauth">
+        <div class="sg-note">For users with a Claude/Anthropic account. Authenticate once via browser — tokens auto-refresh.</div>
+        <div class="sg-warn">&#9888; You must be on SAP VPN to reach the Jira MCP server.</div>
+        <div class="sg-step"><div class="sg-step-num">1</div><div class="sg-step-body"><strong>Install Node.js</strong><br>Go to <code>https://nodejs.org/en/download</code> → download LTS → install with all defaults.<br>Or: <code>winget install OpenJS.NodeJS.LTS</code><br>Verify: open new terminal → <code>node --version</code> → must be v18+.</div></div>
+        <div class="sg-step"><div class="sg-step-num">2</div><div class="sg-step-body"><strong>Install Claude Code CLI</strong><br><code>npm install -g @anthropic-ai/claude-code</code><br>Verify: <code>claude --version</code></div></div>
+        <div class="sg-step"><div class="sg-step-num">3</div><div class="sg-step-body"><strong>Log in to Claude</strong><br><code>claude login</code><br>Browser opens → log in with your Anthropic account → return to terminal.</div></div>
+        <div class="sg-step"><div class="sg-step-num">4</div><div class="sg-step-body"><strong>Set up Jira MCP</strong><br>Follow <strong>docs/MCP_SAP_JIRA_SETUP.md</strong> — adds the <code>sap-jira-prod</code> MCP server.</div></div>
+        <div class="sg-step"><div class="sg-step-num">5</div><div class="sg-step-body"><strong>Run setup.bat</strong><br>Double-click <code>setup.bat</code> → choose OAuth (A) → it runs <code>npm install</code> and creates config.json.</div></div>
+        <div class="sg-step"><div class="sg-step-num">6</div><div class="sg-step-body"><strong>Start the app</strong><br>Double-click <code>start.bat</code> → browser opens → all pills should be green.<br>Claude pill shows: <strong>Ready (OAuth)</strong> &nbsp; Jira pill shows: <strong>Connected (OAuth)</strong></div></div>
+      </div>
+
+      <!-- TAB: Local API Key -->
+      <div class="sg-panel" id="sg-apikey">
+        <div class="sg-note">For users without a Claude account or OAuth access. Add keys to config.json — no browser login needed.</div>
+        <div class="sg-warn">&#9888; You must be on SAP VPN to reach the Jira MCP server.</div>
+        <div class="sg-step"><div class="sg-step-num">1</div><div class="sg-step-body"><strong>Install Node.js</strong><br>Go to <code>https://nodejs.org/en/download</code> → download LTS → install with all defaults.<br>Or: <code>winget install OpenJS.NodeJS.LTS</code><br>Verify: open new terminal → <code>node --version</code> → must be v18+.</div></div>
+        <div class="sg-step"><div class="sg-step-num">2</div><div class="sg-step-body"><strong>Install Claude Code CLI</strong><br><code>npm install -g @anthropic-ai/claude-code</code><br>Verify: <code>claude --version</code></div></div>
+        <div class="sg-step"><div class="sg-step-num">3</div><div class="sg-step-body"><strong>Get Anthropic API key</strong><br>Go to <code>https://console.anthropic.com</code> → API Keys → Create key.<br>Copy the key — it starts with <code>sk-ant-...</code></div></div>
+        <div class="sg-step"><div class="sg-step-num">4</div><div class="sg-step-body"><strong>Get Jira Personal Access Token (PAT)</strong><br>Go to your Jira → Profile (top right) → Personal Access Tokens → Create token.<br>Copy the token — <strong>shown once only</strong>.</div></div>
+        <div class="sg-step"><div class="sg-step-num">5</div><div class="sg-step-body"><strong>Run setup.bat</strong><br>Double-click <code>setup.bat</code> → choose API Key (B) → paste your Anthropic API key and Jira PAT when prompted.<br>It runs <code>npm install</code> and writes config.json with your keys.</div></div>
+        <div class="sg-step"><div class="sg-step-num">6</div><div class="sg-step-body"><strong>Start the app</strong><br>Double-click <code>start.bat</code> → browser opens → all pills should be green.<br>Claude pill shows: <strong>Ready (API Key)</strong> &nbsp; Jira pill shows: <strong>Connected (PAT)</strong></div></div>
+        <div class="sg-section-title">Manual config.json edit (alternative to setup.bat)</div>
+        <div class="sg-step"><div class="sg-step-num">&#9998;</div><div class="sg-step-body">Open <code>config.json</code> in Notepad and fill in:<br><code>"apiKey": "sk-ant-your-key"</code><br><code>"personalAccessToken": "your-jira-pat"</code><br>Save the file and restart the server.</div></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ── SAP Shell Bar ─────────────────────────────────────────────────────── -->
+<div class="sap-shell">
+  <div class="sap-shell-logo">
+    <div class="sap-diamond"></div>
+    SAP
+  </div>
+  <div class="sap-shell-divider"></div>
+  <div class="sap-shell-app">NexQA HIVE || AI-Powered Test Intelligence Platform </div>
+</div>
+
+<!-- ── Page content ──────────────────────────────────────────────────────── -->
+<div class="page-wrap">
+
+  <!-- Page header -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1>NexQA HIVE</h1>
+      <p>Where Requirements Become Test Cases, Instantly.</p>
+      <div id="status-bar">
+        <div class="status-pill checking" id="status-server">
+          <span class="s-dot"></span>
+          <span class="s-label">Server</span>
+          <span class="s-text" id="st-server">Checking...</span>
+          <button class="pill-help" onclick="togglePillTip('server',event)" title="Fix steps">?</button>
+        </div>
+        <div class="pill-tooltip" id="tip-server"></div>
+        <div class="status-pill checking" id="status-claude">
+          <span class="s-dot"></span>
+          <span class="s-label">Claude CLI</span>
+          <span class="s-text" id="st-claude">Checking...</span>
+          <button class="pill-help" onclick="togglePillTip('claude',event)" title="Fix steps">?</button>
+        </div>
+        <div class="pill-tooltip" id="tip-claude"></div>
+        <div class="status-pill checking" id="status-jira">
+          <span class="s-dot"></span>
+          <span class="s-label">Jira MCP</span>
+          <span class="s-text" id="st-jira">Checking...</span>
+          <button class="pill-help" onclick="togglePillTip('jira',event)" title="Fix steps">?</button>
+        </div>
+        <div class="pill-tooltip" id="tip-jira"></div>
+        <div class="status-pill unknown" id="status-wiki">
+          <span class="s-dot"></span>
+          <span class="s-label">Wiki</span>
+          <span class="s-text" id="st-wiki">Not checked</span>
+          <button class="pill-help" onclick="togglePillTip('wiki',event)" title="Fix steps">?</button>
+        </div>
+        <div class="pill-tooltip" id="tip-wiki"></div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:flex-start;padding-top:4px;">
+      <button class="setup-guide-btn" onclick="openSG()" title="Open setup and installation guide">&#9881; Setup Guide</button>
+    </div>
+  </div>
+
+<!-- ── Main generator card ───────────────────────────────────────────────── -->
+<div class="card">
+  <div class="card-title">Generate Test Cases</div>
+  <div style="font-size:0.82rem;color:var(--sap-muted);margin:-8px 0 12px 0;">Enter Feature ID, Wiki Link, or Custom Context to get started</div>
+
+  <!-- Overall progress bar -->
+  <div id="overall-bar-wrap">
+    <div id="overall-bar-header">
+      <span>Overall Progress</span>
+      <span id="overall-pct">0%</span>
+    </div>
+    <div id="overall-bar-track"><div id="overall-bar-fill"></div></div>
+  </div>
+
+  <!-- Jira detail panel — shown above progress steps, 80% wide, centered -->
+  <div id="jira-panel-wrap">
+    <div class="jira-panel" id="jira-panel">
+      <div class="jira-panel-head">
+        <span class="ji-key"    id="ji-key">—</span>
+        <span class="ji-type"   id="ji-type"></span>
+        <span class="ji-status todo" id="ji-status"></span>
+      </div>
+      <div class="jira-summary-text" id="ji-summary">Fetching...</div>
+      <!-- AI-style digest shown after fetch -->
+      <div id="ji-digest" style="display:none;padding:8px 12px;font-size:0.77rem;color:var(--sap-text-2);line-height:1.55;border-top:1px solid var(--sap-border);background:var(--sap-blue-light);">
+        <div style="font-size:0.68rem;font-weight:700;color:var(--sap-blue);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">&#128269; Issue Snapshot</div>
+        <div id="ji-digest-text"></div>
+      </div>
+      <div class="jira-fields">
+        <div class="jira-field">
+          <span class="jf-label">Priority</span>
+          <span class="jf-val"   id="ji-priority">—</span>
+        </div>
+        <div class="jira-field">
+          <span class="jf-label">Reporter</span>
+          <span class="jf-val"   id="ji-reporter">—</span>
+        </div>
+        <div class="jira-field">
+          <span class="jf-label">Assignee</span>
+          <span class="jf-val"   id="ji-assignee">—</span>
+        </div>
+        <div class="jira-field">
+          <span class="jf-label">Created</span>
+          <span class="jf-val"   id="ji-created">—</span>
+        </div>
+        <div class="jira-field">
+          <span class="jf-label">Updated</span>
+          <span class="jf-val"   id="ji-updated">—</span>
+        </div>
+        <div class="jira-field" id="ji-labels-row" style="display:none">
+          <span class="jf-label">Labels</span>
+          <div class="jira-labels" id="ji-labels"></div>
+        </div>
+        <div class="jira-field" id="ji-children-row" style="display:none">
+          <span class="jf-label">User Stories</span>
+          <div class="jira-labels" id="ji-children"></div>
+        </div>
+      </div>
+      <div class="jira-desc-section">
+        <button class="jira-desc-toggle" onclick="toggleDesc()">
+          <span>Description</span><span id="desc-arrow">▶</span>
+        </button>
+        <div class="jira-desc-body" id="ji-desc"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Per-step progress panel — Option C horizontal timeline -->
+  <div id="progress-panel">
+    <div class="prog-track">
+      <div class="prog-track-step" id="ps1">
+        <div class="prog-icon" id="pi1">1</div>
+        <div class="prog-step-name" id="ps1-name">Fetch Context</div>
+        <div class="prog-spinner"></div>
+        <div class="prog-step-msg"  id="psm1"></div>
+        <div class="prog-step-elapsed" id="pse1"></div>
+      </div>
+      <div class="prog-connector" id="pc1"></div>
+      <div class="prog-track-step" id="ps2">
+        <div class="prog-icon" id="pi2">2</div>
+        <div class="prog-step-name">Generate TCs</div>
+        <div class="prog-spinner"></div>
+        <div class="prog-step-msg"  id="psm2"></div>
+        <div class="prog-step-elapsed" id="pse2"></div>
+      </div>
+      <div class="prog-connector" id="pc2"></div>
+      <div class="prog-track-step" id="ps3">
+        <div class="prog-icon" id="pi3">3</div>
+        <div class="prog-step-name" id="ps3-label">Claude Review & Refine</div>
+        <div class="prog-spinner"></div>
+        <div class="prog-step-msg"  id="psm3"></div>
+        <div class="prog-step-elapsed" id="pse3"></div>
+      </div>
+      <div class="prog-connector" id="pc3"></div>
+      <div class="prog-track-step" id="ps4">
+        <div class="prog-icon" id="pi4">4</div>
+        <div class="prog-step-name">Build Excel</div>
+        <div class="prog-spinner"></div>
+        <div class="prog-step-msg"  id="psm4"></div>
+        <div class="prog-step-elapsed" id="pse4"></div>
+      </div>
+    </div>
+    <!-- Hidden stubs kept for JS compatibility -->
+    <div style="display:none">
+      <div id="prog-status-row"></div><div id="prog-status-msg"></div><div id="prog-elapsed"></div>
+      <div id="pb1"></div><div id="pb2"></div><div id="pb3"></div><div id="pb4"></div>
+      <div id="pm1"></div><div id="pm2"></div><div id="pm3"></div><div id="pm4"></div>
+      <div id="pe1"></div><div id="pe2"></div><div id="pe3"></div><div id="pe4"></div>
+      <div id="pr1"></div><div id="pr2"></div><div id="pr3"></div><div id="pr4"></div>
+    </div>
+  </div>
+
+  <!-- Option C input layout: accent-line sections, inline mode chips, wide CTA -->
+
+  <!-- Feature ID — blue accent bar -->
+  <div class="c-accent-row" style="border-top:1px solid #EBEBEB;margin-top:8px;">
+    <div class="c-accent-bar" style="background:var(--sap-blue);"></div>
+    <div class="c-accent-content">
+      <div class="c-field-label">Feature ID</div>
+      <input id="issue-input"
+             type="text"
+             placeholder="Waiting for all connections to be ready..."
+             autocomplete="off"
+             spellcheck="false"
+             style="width:100%;height:36px;padding:0 12px;border:1px solid var(--sap-border);border-radius:var(--sap-radius-sm);font-size:0.875rem;font-family:var(--sap-font);color:var(--sap-text);background:var(--sap-surface2);outline:none;transition:border-color .15s,box-shadow .15s;"
+             disabled
+             onkeydown="if(event.key==='Enter') onGenerate()" />
+      <div id="input-hint" style="font-size:0.76rem;color:var(--sap-muted);margin-top:4px;display:none;">
+        &#9432; Multi-issue mode: enter up to 5 IDs separated by commas — generates individual TCs + an E2E sheet.
+      </div>
+      <!-- Project Access hint -->
+      <div id="project-access-hint" style="display:none;margin-top:10px;padding:10px 14px;border-radius:6px;border-left:4px solid #e8a838;background:#fff8e1;font-size:0.8rem;line-height:1.6;color:#5a4000;">
+        <div style="font-weight:700;margin-bottom:4px;">&#9888; Project Access Required</div>
+        <div>The Jira MCP server uses a shared technical user (<code>jira-mcp</code>) to read issues. If the project is inaccessible, ask your <strong>Jira project administrator</strong> to:</div>
+        <ol style="margin:6px 0 4px 18px;padding:0;">
+          <li>Add user <strong>jira-mcp</strong> to the project</li>
+          <li>Assign the <strong>Users</strong> role (minimum)</li>
+          <li>Purpose: <em>"MCP server access for AI assistant integration"</em></li>
+        </ol>
+        <div style="margin-top:4px;font-size:0.75rem;color:#7a6020;">This is a one-time step per project. See <strong>FAQ.md</strong> for details. &nbsp;<button onclick="document.getElementById('project-access-hint').style.display='none'" style="font-size:0.72rem;padding:1px 8px;cursor:pointer;border:1px solid #c8a030;border-radius:3px;background:transparent;color:#5a4000;">Dismiss</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wiki Links — purple accent bar, collapsible -->
+  <div class="c-accent-row" style="border-top:1px solid #EBEBEB;" id="wiki-panel">
+    <div class="c-accent-bar" style="background:#7C3AED;"></div>
+    <div class="c-accent-content">
+      <div class="collapsible-header" onclick="togglePanel('wiki-panel')" style="padding:0;margin-bottom:0;">
+        <span class="collapsible-title">Wiki Links</span>
+        <span class="collapsible-hint" style="margin-left:8px;">— optional · one SAP Confluence URL per line · up to 5</span>
+        <span class="collapsible-chevron" id="wiki-panel-chevron">▶</span>
+      </div>
+      <div class="collapsible-body" id="wiki-panel-body" style="display:none;padding:8px 0 0 0;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;position:relative;">
+          <button id="wiki-hist-btn" onclick="toggleWikiHistory(event)" title="Recent wiki URLs"
+            style="background:none;border:1px solid var(--sap-border);border-radius:3px;padding:1px 7px;font-size:0.72rem;color:var(--sap-text-2);cursor:pointer;display:flex;align-items:center;gap:4px;">
+            &#128336; History
+          </button>
+          <button onclick="clearWikiInput()" title="Clear"
+            style="background:none;border:1px solid var(--sap-border);border-radius:3px;padding:1px 7px;font-size:0.72rem;color:var(--sap-text-2);cursor:pointer;">
+            &#10005; Clear
+          </button>
+          <div id="wiki-hist-dropdown"
+            style="display:none;position:absolute;top:calc(100% + 2px);left:0;min-width:320px;z-index:300;background:var(--sap-surface);border:1px solid var(--sap-border);border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,.15);max-height:240px;overflow-y:auto;">
+            <div id="wiki-hist-list"></div>
+          </div>
+        </div>
+        <textarea id="wiki-input"
+          placeholder="Paste one SAP Confluence URL per line (up to 5)"
+          rows="3"
+          style="width:100%;box-sizing:border-box;resize:vertical;font-size:0.78rem;font-family:inherit;padding:7px 10px;border:1px solid var(--sap-border);border-radius:4px;background:var(--sap-surface2);color:var(--sap-text);outline:none;line-height:1.5;user-select:text;-webkit-user-select:text;cursor:text;"
+          onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)) onGenerate()"
+        ></textarea>
+        <div id="wiki-input-error" style="display:none;font-size:0.74rem;color:var(--sap-error);margin-top:4px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Context — teal accent bar, collapsible -->
+  <div class="c-accent-row" style="border-top:1px solid #EBEBEB;" id="ctx-panel">
+    <div class="c-accent-bar" style="background:#0891B2;"></div>
+    <div class="c-accent-content">
+      <div class="collapsible-header" onclick="togglePanel('ctx-panel')" style="padding:0;margin-bottom:0;">
+        <span class="collapsible-title">Custom Context</span>
+        <span class="collapsible-hint" style="margin-left:8px;">— optional · extra instructions or feature description</span>
+        <span class="collapsible-chevron" id="ctx-panel-chevron">▶</span>
+      </div>
+      <div class="collapsible-body" id="ctx-panel-body" style="display:none;padding:8px 0 0 0;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+          <button id="instr-hist-btn" onclick="toggleInstrHistory(event)" title="Recent instructions"
+            style="background:none;border:1px solid var(--sap-border);border-radius:3px;padding:1px 7px;font-size:0.72rem;color:var(--sap-text-2);cursor:pointer;display:flex;align-items:center;gap:4px;">
+            &#128336; History
+          </button>
+          <button onclick="document.getElementById('extra-instructions').value=''" title="Clear"
+            style="background:none;border:1px solid var(--sap-border);border-radius:3px;padding:1px 7px;font-size:0.72rem;color:var(--sap-text-2);cursor:pointer;">
+            &#10005; Clear
+          </button>
+        </div>
+        <textarea id="extra-instructions"
+          placeholder="Optional: add extra instructions for this generation (e.g. focus on mobile UI, skip regression, use SAP Fiori terminology)..."
+          rows="2"
+          style="width:100%;box-sizing:border-box;resize:vertical;font-size:0.78rem;font-family:inherit;padding:7px 10px;border:1px solid var(--sap-border);border-radius:4px;background:var(--sap-surface2);color:var(--sap-text);outline:none;line-height:1.5;"
+          onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)) onGenerate()"
+        ></textarea>
+        <div id="instr-hist-dropdown"
+          style="display:none;position:absolute;top:100%;left:0;right:0;z-index:200;background:var(--sap-surface);border:1px solid var(--sap-border);border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,.15);max-height:260px;overflow-y:auto;margin-top:2px;">
+          <div id="instr-hist-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mode chips row (inline, full width) -->
+  <div class="mode-row">
+    <span class="mode-row-label">Mode</span>
+    <button id="mode-btn-standard" class="mode-btn mode-btn-active-standard" onclick="setMode('standard')">&#9679; Standard</button>
+    <button id="mode-btn-concise"  class="mode-btn"                          onclick="setMode('concise')">&#9675; Concise</button>
+    <button id="mode-btn-both"     class="mode-btn"                          onclick="setMode('both')">&#9670; Dual</button>
+    <span id="mode-desc" style="font-size:0.73rem;color:var(--sap-muted);margin-left:4px;">Full coverage — all AC, child stories, all 4 TC types</span>
+  </div>
+
+  <!-- Review & Refine toggle -->
+  <div class="mode-row" style="margin-top:6px;">
+    <span class="mode-row-label">Options</span>
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.78rem;font-weight:600;color:var(--sap-text-2);">
+      <input type="checkbox" id="enable-review" checked style="width:14px;height:14px;cursor:pointer;accent-color:#7C3AED;" onchange="updateReviewStepVisibility()">
+      Claude Review &amp; Refine <span id="review-step-hint" style="font-weight:400;color:var(--sap-muted);margin-left:2px;">(Step 3 — refines TCs after generation)</span>
+    </label>
+  </div>
+
+  <!-- Wide CTA + Exit -->
+  <div style="display:flex;align-items:center;gap:10px;">
+    <button class="btn-cta" id="gen-btn" onclick="onGenerate()" disabled>
+      &#9889; Generate Test Cases
+    </button>
+    <button class="btn btn-danger" id="exit-btn" onclick="onExit()" style="display:none;flex-shrink:0;">
+      &#9632; Exit
+    </button>
+  </div>
+
+  <!-- Result -->
+  <div id="result-box">
+    <div class="result-header">
+      <div class="result-badge" id="tc-badge">0 TCs</div>
+      <div id="e2e-badge" style="display:none;background:#1E3A5F;color:#fff;font-size:0.72rem;font-weight:700;padding:3px 10px;border-radius:12px;white-space:nowrap;">+ E2E</div>
+      <div id="mode-result-badge" style="display:none;font-size:0.7rem;font-weight:700;padding:2px 10px;border-radius:10px;white-space:nowrap;"></div>
+      <div class="result-info">
+        <strong id="res-issue"></strong>
+        <span id="res-summary"></span>
+      </div>
+      <span id="res-elapsed" style="font-size:0.75rem;color:var(--sap-muted);white-space:nowrap;font-family:'Courier New',monospace;"></span>
+    </div>
+    <!-- Type count pills -->
+    <div id="tc-type-bar" style="display:none;flex-wrap:wrap;gap:6px;margin:8px 0 10px 0;"></div>
+
+    <!-- TC preview -->
+    <table class="preview-table" id="preview-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Type</th>
+          <th>Test Case</th>
+        </tr>
+      </thead>
+      <tbody id="preview-body"></tbody>
+    </table>
+    <div id="preview-more" style="font-size:.78rem;color:var(--sap-muted);margin-bottom:14px;margin-top:6px;"></div>
+
+    <!-- Save -->
+    <div class="save-area">
+      <div class="save-btn-row">
+        <button class="btn btn-success" id="save-btn" onclick="onSave()">
+          &#128190; Save As…
+        </button>
+        <span id="save-hint" style="font-size:0.78rem;color:var(--sap-muted);">
+          Opens a Save As dialog to choose where to save the Excel file
+        </span>
+      </div>
+      <div class="saved-path-display" id="saved-path-display">
+        <span class="path-label">Saved to:</span>
+        <span class="path-val" id="saved-path-val"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── History card ───────────────────────────────────────────────────────── -->
+<div class="card">
+  <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;">
+    <span>Generation History</span>
+    <button class="btn btn-ghost btn-sm" onclick="loadHistory()">&#8635; Refresh</button>
+  </div>
+  <table class="hist-tbl">
+    <thead>
+      <tr>
+        <th style="width:140px;">Feature ID</th>
+        <th>Title / Summary</th>
+        <th style="width:170px;">Generated On</th>
+        <th style="width:80px;">Time Elapsed</th>
+        <th style="width:70px;">TC Count</th>
+        <th style="width:32px;"></th>
+      </tr>
+    </thead>
+    <tbody id="history-list">
+      <tr><td colspan="6" class="history-empty">Loading history...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+</div><!-- /.page-wrap -->
+
+<!-- ── Re-generate modal ──────────────────────────────────────────────────── -->
+<div id="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>&#9888;&nbsp; Already Generated</h2>
+    </div>
+    <div class="modal-body">
+      <p>This issue was already generated. Previous file saved at:</p>
+      <div class="path-display" id="modal-path"></div>
+      <p>Do you want to generate it again? A new file will be created at a location you choose.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-warn" onclick="confirmRegenerate()">Yes, Regenerate</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Exit Confirmation modal ────────────────────────────────────────────── -->
+<div id="exit-confirm-overlay" style="display:none;position:fixed;inset:0;background:rgba(29,45,62,.5);z-index:101;align-items:center;justify-content:center;">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header" style="background:var(--sap-warn-bg,#fff8e1);border-color:#f5a623;">
+      <h2 style="color:#c75000;">&#9888;&nbsp; Stop Execution?</h2>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--sap-text);font-size:0.88rem;line-height:1.55;">
+        Are you sure you want to stop the current generation?<br>
+        <span style="color:var(--sap-muted);font-size:0.82rem;">Any progress so far will be lost and no Excel file will be created.</span>
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="onExitNo()">No, Continue</button>
+      <button class="btn btn-danger" onclick="onExitYes()">Yes, Stop</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Exit / Stopped modal ───────────────────────────────────────────────── -->
+<div id="exit-modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(29,45,62,.5);z-index:100;align-items:center;justify-content:center;">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header" style="background:var(--sap-error-bg);border-color:var(--sap-error-border);">
+      <h2 style="color:var(--sap-error);">&#9632;&nbsp; Execution Stopped</h2>
+    </div>
+    <div class="modal-body">
+      <p style="font-weight:600;color:var(--sap-text);margin-bottom:10px;">Generation was halted at the following step:</p>
+      <div id="exit-modal-step" style="background:var(--sap-error-bg);border:1px solid var(--sap-error-border);border-left:3px solid var(--sap-error);border-radius:var(--sap-radius-sm);padding:8px 12px;font-size:0.82rem;color:var(--sap-error);font-weight:600;margin-bottom:12px;"></div>
+      <p style="font-size:0.8rem;color:var(--sap-muted);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;">Progress log</p>
+      <div id="exit-modal-log" style="background:var(--sap-surface2);border:1px solid var(--sap-border);border-radius:var(--sap-radius-sm);padding:8px 12px;font-size:0.78rem;color:var(--sap-text-2);line-height:1.7;max-height:180px;overflow-y:auto;font-family:'Courier New',monospace;white-space:pre-wrap;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeExitModal()">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ──────────────────────────────────────────────────────────────── -->
+<div id="toast"></div>
+
+<script>
+// API base — always port 3131 at startup; updated from /config once server responds
+let API = 'http://localhost:3131';
+let JIRA_BASE_URL = '';
+let pendingIssueId = null;
+let currentIssueId = null;
+
+function togglePanel(id) {
+  const body    = document.getElementById(id + '-body');
+  const chevron = document.getElementById(id + '-chevron');
+  const open    = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  chevron.textContent = open ? '▶' : '▼';
+  // Auto-check Confluence only if not yet checked (unknown state)
+  if (!open && id === 'wiki-panel') {
+    const wikiStatus = document.getElementById('status-wiki');
+    if (wikiStatus && wikiStatus.classList.contains('unknown')) {
+      checkWikiAccess();
+    }
+  }
+}
+
+// ── Per-step config: estimated durations in seconds ───────────────────────────
+// These are used to drive the progress bar fill and ETA while a step is active.
+const STEP_EST = { 1: 12, 2: 90, 3: 5, 4: 8 };
+const STEP_TOTAL = Object.values(STEP_EST).reduce((a, b) => a + b, 0);
+
+// Runtime tracking per step
+const stepState = {};   // { startedAt, finishedAt, timer }
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function toast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `show ${type}`;
+  setTimeout(() => { t.className = ''; }, 3200);
+}
+
+// ── Progress panel helpers ─────────────────────────────────────────────────────
+function fmtSec(s) {
+  s = Math.round(s);
+  if (s < 60) return `${s}s`;
+  return `${Math.floor(s/60)}m ${s%60}s`;
+}
+
+function initPanel() {
+  for (let i = 1; i <= 4; i++) {
+    const ps = document.getElementById(`ps${i}`);
+    const pi = document.getElementById(`pi${i}`);
+    const pc = document.getElementById(`pc${i}`);
+    const msgEl     = document.getElementById(`psm${i}`);
+    const elapsedEl = document.getElementById(`pse${i}`);
+    if (ps) ps.className = 'prog-track-step';
+    if (pi) pi.textContent = i;
+    if (pc) pc.className = 'prog-connector';
+    if (msgEl)     msgEl.textContent = '';
+    if (elapsedEl) elapsedEl.textContent = '';
+    if (stepState[i]?.timer) clearInterval(stepState[i].timer);
+    stepState[i] = {};
+  }
+  document.getElementById('overall-bar-fill').style.width = '0%';
+  document.getElementById('overall-pct').textContent = '0%';
+  document.getElementById('overall-bar-wrap').style.display = 'block';
+  document.getElementById('progress-panel').style.display = 'flex';
+  resetJiraPanel();
+  updateReviewStepVisibility();
+}
+
+function startStep(n, msg) {
+  if (stepState[n]?.timer) clearInterval(stepState[n].timer);
+  stepState[n] = { startedAt: Date.now() };
+
+  const ps  = document.getElementById(`ps${n}`);
+  const pi  = document.getElementById(`pi${n}`);
+  const msgEl     = document.getElementById(`psm${n}`);
+  const elapsedEl = document.getElementById(`pse${n}`);
+
+  if (ps) ps.className = 'prog-track-step active';
+  if (msgEl) msgEl.textContent = msg || 'In progress...';
+  if (elapsedEl) elapsedEl.textContent = '';
+
+  stepState[n].timer = setInterval(() => {
+    const elapsed = (Date.now() - stepState[n].startedAt) / 1000;
+    if (elapsedEl) elapsedEl.textContent = fmtSec(elapsed);
+    updateOverall();
+  }, 500);
+}
+
+function finishStep(n, msg) {
+  if (stepState[n]?.timer) clearInterval(stepState[n].timer);
+  stepState[n].finishedAt = Date.now();
+
+  const ps  = document.getElementById(`ps${n}`);
+  const pi  = document.getElementById(`pi${n}`);
+  const pc  = document.getElementById(`pc${n}`);
+  const msgEl     = document.getElementById(`psm${n}`);
+  const elapsedEl = document.getElementById(`pse${n}`);
+
+  if (ps) ps.className = 'prog-track-step done';
+  if (pi) pi.textContent = '✓';
+  if (pc) pc.className = 'prog-connector done';
+  if (msgEl) msgEl.textContent = msg || 'Done';
+
+  const elapsed = (stepState[n].finishedAt - stepState[n].startedAt) / 1000;
+  if (elapsedEl) elapsedEl.textContent = fmtSec(elapsed);
+
+  updateOverall();
+}
+
+function errorStep(n, msg) {
+  if (stepState[n]?.timer) clearInterval(stepState[n].timer);
+  const ps     = document.getElementById(`ps${n}`);
+  const pi     = document.getElementById(`pi${n}`);
+  const msgEl  = document.getElementById(`psm${n}`);
+  if (ps)    ps.className    = 'prog-track-step error';
+  if (pi)    pi.textContent  = '✕';
+  if (msgEl) msgEl.textContent = msg || 'Failed';
+}
+
+function updateOverall() {
+  let completedWeight = 0;
+  let activeWeight    = 0;
+
+  for (let i = 1; i <= 4; i++) {
+    const w  = STEP_EST[i];
+    const st = stepState[i];
+    if (st?.finishedAt) {
+      completedWeight += w;
+    } else if (st?.startedAt) {
+      const elapsed = (Date.now() - st.startedAt) / 1000;
+      activeWeight += Math.min(0.95, elapsed / STEP_EST[i]) * w;
+    }
+  }
+
+  const pct = Math.min(99, ((completedWeight + activeWeight) / STEP_TOTAL) * 100);
+  document.getElementById('overall-bar-fill').style.width = pct.toFixed(1) + '%';
+  document.getElementById('overall-pct').textContent = Math.round(pct) + '%';
+}
+
+function completeOverall() {
+  document.getElementById('overall-bar-fill').style.width = '100%';
+  document.getElementById('overall-pct').textContent = '100%';
+  document.getElementById('overall-bar-fill').style.background = 'var(--sap-success)';
+}
+
+function hidePanel() {
+  document.getElementById('progress-panel').style.display = 'none';
+  document.getElementById('overall-bar-wrap').style.display = 'none';
+}
+
+// ── Generate button state ──────────────────────────────────────────────────────
+function setGenerating(on) {
+  const btn     = document.getElementById('gen-btn');
+  const exitBtn = document.getElementById('exit-btn');
+  const inp     = document.getElementById('issue-input');
+  if (on) {
+    btn.disabled  = true;
+    btn.innerHTML = '<span class="spinner"></span>Generating...';
+    inp.disabled  = true;
+    exitBtn.style.display = 'inline-flex';
+  } else {
+    btn.innerHTML = 'Generate';
+    inp.placeholder = 'e.g. ARTNGCS-1054  or  ARTNGCS-101, ARTNGCS-102 (up to 5)';
+    exitBtn.style.display = 'none';
+    syncGenerateBtn(); // re-evaluate based on current pill states
+  }
+}
+
+// ── Result panel ──────────────────────────────────────────────────────────────
+function showResult(issueId, count, summary, preview, elapsedMs, e2eCount, typeCounts, resultTcMode, countConcise, typeCountsConcise) {
+  currentIssueId = issueId;
+  document.getElementById('result-box').style.display = 'block';
+  if (resultTcMode === 'both' && countConcise != null) {
+    document.getElementById('tc-badge').textContent = `${count} Std / ${countConcise} Con TCs`;
+  } else {
+    document.getElementById('tc-badge').textContent = `${count} TCs`;
+  }
+
+  const modeBadge = document.getElementById('mode-result-badge');
+  if (resultTcMode === 'concise') {
+    modeBadge.textContent = 'Concise';
+    modeBadge.style.cssText = 'display:inline-block;background:#D1FAE5;color:#065F46;font-size:0.7rem;font-weight:700;padding:2px 10px;border-radius:10px;white-space:nowrap;';
+  } else if (resultTcMode === 'both') {
+    modeBadge.textContent = 'Dual';
+    modeBadge.style.cssText = 'display:inline-block;background:#EDE9FE;color:#5B21B6;font-size:0.7rem;font-weight:700;padding:2px 10px;border-radius:10px;white-space:nowrap;';
+  } else {
+    modeBadge.textContent = 'Standard';
+    modeBadge.style.cssText = 'display:inline-block;background:#DBEAFE;color:#1D4ED8;font-size:0.7rem;font-weight:700;padding:2px 10px;border-radius:10px;white-space:nowrap;';
+  }
+
+  const e2eBadge = document.getElementById('e2e-badge');
+  if (e2eCount > 0) {
+    e2eBadge.textContent = `+ ${e2eCount} E2E`;
+    e2eBadge.style.display = 'inline-block';
+  } else {
+    e2eBadge.style.display = 'none';
+  }
+
+  // Type count pills (Excel colours)
+  const TYPE_STYLE = {
+    Functional: { bg:'#DBEAFE', fg:'#1D4ED8' },
+    Regression: { bg:'#EDE9FE', fg:'#6D28D9' },
+    Edge:       { bg:'#FEF3C7', fg:'#D97706' },
+    Negative:   { bg:'#FEE2E2', fg:'#B91C1C' }
+  };
+  const typeBar = document.getElementById('tc-type-bar');
+  if (resultTcMode === 'both' && typeCounts && typeCountsConcise) {
+    const makePills = (counts) => Object.entries(counts).map(([type, n]) => {
+      const s = TYPE_STYLE[type] || { bg:'#F5F5F5', fg:'#333' };
+      return `<span style="background:${s.bg};color:${s.fg};font-size:0.72rem;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap;">${type[0]}: ${n}</span>`;
+    }).join('');
+    const labelStyle = 'font-size:0.68rem;font-weight:700;padding:1px 7px;border-radius:8px;white-space:nowrap;align-self:center;';
+    typeBar.innerHTML =
+      `<span style="${labelStyle}background:#DBEAFE;color:#1D4ED8;">Std</span>` + makePills(typeCounts) +
+      `<span style="width:1px;background:var(--sap-border);align-self:stretch;margin:0 4px;"></span>` +
+      `<span style="${labelStyle}background:#D1FAE5;color:#065F46;">Con</span>` + makePills(typeCountsConcise);
+    typeBar.style.display = 'flex';
+  } else if (typeCounts && Object.keys(typeCounts).length) {
+    typeBar.innerHTML = Object.entries(typeCounts).map(([type, n]) => {
+      const s = TYPE_STYLE[type] || { bg:'#F5F5F5', fg:'#333' };
+      return `<span style="background:${s.bg};color:${s.fg};font-size:0.72rem;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap;">${type[0]}: ${n}</span>`;
+    }).join('');
+    typeBar.style.display = 'flex';
+  } else {
+    typeBar.style.display = 'none';
+  }
+
+  document.getElementById('res-issue').textContent = issueId.replace(/\+/g, ' + ');
+  document.getElementById('res-summary').textContent = summary;
+
+  const elapsedEl = document.getElementById('res-elapsed');
+  if (elapsedMs) {
+    const s = Math.round(elapsedMs / 1000);
+    elapsedEl.textContent = s < 60 ? `⏱ ${s}s` : `⏱ ${Math.floor(s/60)}m ${s%60}s`;
+  } else {
+    elapsedEl.textContent = '';
+  }
+
+  // Store full preview for toggle
+  window._previewAll = preview || [];
+  renderPreview(false);
+
+  document.getElementById('saved-path-display').style.display = 'none';
+  document.getElementById('saved-path-val').textContent = '';
+}
+
+function renderPreview(showAll) {
+  const SHOW_INITIAL = 5;
+  const all    = window._previewAll || [];
+  const visible = showAll ? all : all.slice(0, SHOW_INITIAL);
+  const tbody  = document.getElementById('preview-body');
+  tbody.innerHTML = '';
+  visible.forEach(tc => {
+    const isE2E    = tc.id.startsWith('E2E-');
+    const typeCode = isE2E ? 'E2E' : (tc.id.match(/-([FREN])-/)?.[1] || '?');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="tc-id">${escHtml(tc.id)}</td>
+      <td><span class="tc-type ${isE2E ? 'E2E' : typeCode}">${isE2E ? 'E2E' : typeLabel(typeCode)}</span></td>
+      <td>${escHtml(tc.tc)}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  const moreEl = document.getElementById('preview-more');
+  if (!showAll && all.length > SHOW_INITIAL) {
+    const more = all.length - SHOW_INITIAL;
+    moreEl.innerHTML = `<a href="#" style="color:var(--sap-blue);font-weight:600;text-decoration:none;"
+      onclick="event.preventDefault();renderPreview(true);">&#9660; Show all ${all.length} test cases</a>`;
+  } else if (showAll && all.length > SHOW_INITIAL) {
+    moreEl.innerHTML = `<a href="#" style="color:var(--sap-blue);font-weight:600;text-decoration:none;"
+      onclick="event.preventDefault();renderPreview(false);">&#9650; Show less</a>`;
+  } else {
+    moreEl.textContent = '';
+  }
+}
+
+function typeLabel(code) {
+  return { F:'Functional', R:'Regression', E:'Edge', N:'Negative' }[code] || code;
+}
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function jiraLink(issueKey) {
+  if (!JIRA_BASE_URL) return `<span class="jira-label">${escHtml(issueKey)}</span>`;
+  const url = `${JIRA_BASE_URL}/browse/${encodeURIComponent(issueKey)}`;
+  return `<a class="jira-label jira-label-link" href="${url}" target="_blank" rel="noopener noreferrer">${escHtml(issueKey)}</a>`;
+}
+
+// ── Jira details panel ────────────────────────────────────────────────────────
+let _multiCardMode = false;
+
+function buildJiraCardHTML(d, cardId) {
+  const s = (d.status || '').toLowerCase();
+  const isDone   = ['done','closed','resolved','released','deployed','completed','cancelled','won','lost'].some(w => s.includes(w));
+  const isActive = ['progress','review','validation','approved','deploy','testing','refinement','analysis','ready'].some(w => s.includes(w));
+  const statusCls = isDone ? 'done-s' : isActive ? 'inprogress' : 'todo';
+
+  const p = (d.priority || '').toLowerCase();
+  const priCls = p.includes('high') || p.includes('critical') || p.includes('blocker') ? 'priority-high'
+               : p.includes('medium') ? 'priority-medium' : 'priority-low';
+
+  const createdStr = d.created ? new Date(d.created).toLocaleDateString() : '—';
+  const updatedStr = d.updated ? new Date(d.updated).toLocaleDateString() : '—';
+
+  const labelsHtml = Array.isArray(d.labels) && d.labels.length
+    ? `<div class="jira-field"><span class="jf-label">Labels</span><div class="jira-labels">${d.labels.map(l => `<span class="jira-label">${escHtml(l)}</span>`).join('')}</div></div>`
+    : '';
+
+  const childrenHtml = Array.isArray(d.childStoryIds) && d.childStoryIds.length
+    ? `<div class="jira-field"><span class="jf-label">User Stories</span><div class="jira-labels">${d.childStoryIds.map(k => jiraLink(k)).join('')}</div></div>`
+    : '';
+
+  const artifacts = [];
+  if (d.childCount     > 0) artifacts.push(`${d.childCount} child stor${d.childCount === 1 ? 'y' : 'ies'}`);
+  if (d.existingTcCount> 0) artifacts.push(`${d.existingTcCount} existing TCs`);
+  if (d.commentCount   > 0) artifacts.push(`${d.commentCount} decision comment${d.commentCount === 1 ? '' : 's'}`);
+  const digestLine = artifacts.length ? `Artifacts: ${artifacts.join(', ')}.` : 'No child stories, existing TCs, or decision comments found.';
+
+  const parts = [];
+  if (d.issuetype) parts.push(d.issuetype);
+  if (d.status)    parts.push(d.status);
+  if (d.priority)  parts.push(`${d.priority} priority`);
+  if (d.assignee)  parts.push(`assigned to ${d.assignee}`);
+  const snapshot = (parts.length ? parts.join(' · ') + '. ' : '') + digestLine;
+
+  return `
+  <div class="jira-panel" id="${cardId}">
+    <div class="jira-panel-head">
+      <span class="ji-key">${JIRA_BASE_URL ? `<a href="${JIRA_BASE_URL}/browse/${encodeURIComponent(d.issueId)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px dashed currentColor;">${escHtml(d.issueId)}</a>` : escHtml(d.issueId)}</span>
+      <span class="ji-type">${escHtml(d.issuetype || '')}</span>
+      <span class="ji-status ${statusCls}">${escHtml(d.status || '—')}</span>
+    </div>
+    <div class="jira-summary-text">${escHtml(d.summary || '—')}</div>
+    <div style="padding:8px 12px;font-size:0.77rem;color:var(--sap-text-2);line-height:1.55;border-top:1px solid var(--sap-border);background:var(--sap-blue-light);">
+      <div style="font-size:0.68rem;font-weight:700;color:var(--sap-blue);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">&#128269; Issue Snapshot</div>
+      <div>${escHtml(snapshot)}</div>
+    </div>
+    <div class="jira-fields">
+      <div class="jira-field"><span class="jf-label">Priority</span><span class="jf-val ${priCls}">${escHtml(d.priority || '—')}</span></div>
+      <div class="jira-field"><span class="jf-label">Reporter</span><span class="jf-val">${escHtml(d.reporter || '—')}</span></div>
+      <div class="jira-field"><span class="jf-label">Assignee</span><span class="jf-val">${escHtml(d.assignee || 'Unassigned')}</span></div>
+      <div class="jira-field"><span class="jf-label">Created</span><span class="jf-val">${escHtml(createdStr)}</span></div>
+      <div class="jira-field"><span class="jf-label">Updated</span><span class="jf-val">${escHtml(updatedStr)}</span></div>
+      ${labelsHtml}
+      ${childrenHtml}
+    </div>
+  </div>`;
+}
+
+function renderJiraPanel(d) {
+  const wrap = document.getElementById('jira-panel-wrap');
+  wrap.classList.add('visible');
+
+  if (d.isMultiCard) {
+    // Append a new card for each issue in multi mode
+    const cardId = `ji-card-${d.issueId.replace(/[^A-Z0-9]/g, '-')}`;
+    if (!document.getElementById(cardId)) {
+      const div = document.createElement('div');
+      div.innerHTML = buildJiraCardHTML(d, cardId);
+      wrap.appendChild(div.firstElementChild);
+    }
+    return;
+  }
+
+  // Single-issue mode — update the static panel
+  const keyEl = document.getElementById('ji-key');
+  if (JIRA_BASE_URL && d.issueId) {
+    keyEl.innerHTML = `<a href="${JIRA_BASE_URL}/browse/${encodeURIComponent(d.issueId)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px dashed currentColor;">${escHtml(d.issueId)}</a>`;
+  } else {
+    keyEl.textContent = d.issueId || '—';
+  }
+  document.getElementById('ji-type').textContent     = d.issuetype || '';
+  document.getElementById('ji-summary').textContent  = d.summary || '—';
+  document.getElementById('ji-reporter').textContent = d.reporter || '—';
+  document.getElementById('ji-assignee').textContent = d.assignee || 'Unassigned';
+  document.getElementById('ji-desc').textContent     = d.description || '(no description)';
+
+  const statusEl = document.getElementById('ji-status');
+  const s = (d.status || '').toLowerCase();
+  statusEl.textContent = d.status || '—';
+  const isDone   = ['done','closed','resolved','released','deployed','completed','cancelled','won','lost'].some(w => s.includes(w));
+  const isActive = ['progress','review','validation','approved','deploy','testing','refinement','analysis','ready'].some(w => s.includes(w));
+  statusEl.className = 'ji-status ' + (isDone ? 'done-s' : isActive ? 'inprogress' : 'todo');
+
+  const priEl = document.getElementById('ji-priority');
+  const p = (d.priority || '').toLowerCase();
+  priEl.textContent = d.priority || '—';
+  priEl.className = 'jf-val ' +
+    (p.includes('high') || p.includes('critical') || p.includes('blocker') ? 'priority-high' :
+     p.includes('medium') ? 'priority-medium' : 'priority-low');
+
+  const createdEl = document.getElementById('ji-created');
+  const updatedEl = document.getElementById('ji-updated');
+  createdEl.textContent = d.created ? new Date(d.created).toLocaleDateString() : '—';
+  updatedEl.textContent = d.updated ? new Date(d.updated).toLocaleDateString() : '—';
+
+  const labelsRow = document.getElementById('ji-labels-row');
+  const labelsEl  = document.getElementById('ji-labels');
+  if (Array.isArray(d.labels) && d.labels.length) {
+    labelsEl.innerHTML = d.labels.map(l => `<span class="jira-label">${escHtml(l)}</span>`).join('');
+    labelsRow.style.display = 'flex';
+  } else {
+    labelsRow.style.display = 'none';
+  }
+
+  const childrenRow = document.getElementById('ji-children-row');
+  const childrenEl  = document.getElementById('ji-children');
+  if (Array.isArray(d.childStoryIds) && d.childStoryIds.length) {
+    childrenEl.innerHTML = d.childStoryIds.map(k => jiraLink(k)).join('');
+    childrenRow.style.display = 'flex';
+  } else {
+    childrenRow.style.display = 'none';
+  }
+
+  const parts = [];
+  if (d.issuetype) parts.push(d.issuetype);
+  if (d.status)    parts.push(d.status);
+  if (d.priority)  parts.push(`${d.priority} priority`);
+  if (d.assignee && d.assignee !== 'Unassigned') parts.push(`assigned to ${d.assignee}`);
+  const lines = [parts.length ? parts.join(' · ') + '.' : ''];
+
+  const artifacts = [];
+  if (d.childCount      > 0) artifacts.push(`${d.childCount} child stor${d.childCount === 1 ? 'y' : 'ies'}`);
+  if (d.existingTcCount > 0) artifacts.push(`${d.existingTcCount} existing test case${d.existingTcCount === 1 ? '' : 's'}`);
+  if (d.commentCount    > 0) artifacts.push(`${d.commentCount} decision comment${d.commentCount === 1 ? '' : 's'}`);
+  if (artifacts.length) lines.push(`Artifacts found: ${artifacts.join(', ')}.`);
+  else lines.push('No child stories, existing tests, or decision comments found.');
+
+  const digestEl  = document.getElementById('ji-digest');
+  const digestTxt = document.getElementById('ji-digest-text');
+  digestTxt.innerHTML = lines.filter(Boolean).join(' ');
+  digestEl.style.display = 'block';
+}
+
+function resetJiraPanel() {
+  _multiCardMode = false;
+  const wrap = document.getElementById('jira-panel-wrap');
+  wrap.classList.remove('visible');
+  // Remove any dynamically added multi-cards, keep the static #jira-panel
+  Array.from(wrap.children).forEach(el => {
+    if (el.id !== 'jira-panel') el.remove();
+  });
+
+  document.getElementById('ji-key').textContent      = '—';
+  document.getElementById('ji-type').textContent     = '';
+  document.getElementById('ji-status').textContent   = '';
+  document.getElementById('ji-summary').textContent  = 'Fetching...';
+  document.getElementById('ji-priority').textContent = '—';
+  document.getElementById('ji-reporter').textContent = '—';
+  document.getElementById('ji-assignee').textContent = '—';
+  document.getElementById('ji-created').textContent  = '—';
+  document.getElementById('ji-updated').textContent  = '—';
+  document.getElementById('ji-desc').textContent     = '';
+  document.getElementById('ji-labels').innerHTML     = '';
+  document.getElementById('ji-labels-row').style.display = 'none';
+  document.getElementById('ji-children').innerHTML   = '';
+  document.getElementById('ji-children-row').style.display = 'none';
+  document.getElementById('ji-digest').style.display = 'none';
+  document.getElementById('ji-digest-text').innerHTML = '';
+  document.getElementById('jira-panel').style.display = 'block';
+  const body = document.getElementById('ji-desc');
+  body.classList.remove('open');
+  document.getElementById('desc-arrow').textContent = '▶';
+}
+
+function toggleDesc() {
+  const body  = document.getElementById('ji-desc');
+  const arrow = document.getElementById('desc-arrow');
+  const open  = body.classList.toggle('open');
+  arrow.textContent = open ? '▼' : '▶';
+}
+
+// ── History ───────────────────────────────────────────────────────────────────
+async function loadHistory() {
+  try {
+    const res = await fetch(`${API}/history`);
+    const h   = await res.json();
+    renderHistory(h);
+    setStatus('server', 'ok', 'Connected');
+    return h;
+  } catch {
+    setStatus('server', 'err', 'Offline — run: node server.js');
+    document.getElementById('history-list').innerHTML =
+      '<tr><td colspan="6" class="history-empty">Could not load history — make sure <code>node server.js</code> is running.</td></tr>';
+    return {};
+  }
+}
+
+// ── Connection Status Bar ─────────────────────────────────────────────────────
+function setStatus(service, state, text) {
+  // service: 'server' | 'claude' | 'jira'
+  // state:   'ok' | 'err' | 'checking' | 'unknown'
+  const pill = document.getElementById(`status-${service}`);
+  const span = document.getElementById(`st-${service}`);
+  if (!pill || !span) return;
+  pill.className = `status-pill ${state}`;
+  span.textContent = text;
+  // Hide tooltip when state is no longer error
+  if (state !== 'err') hidePillTip(service);
+  syncGenerateBtn();
+}
+
+function syncGenerateBtn() {
+  const baseOk = ['server', 'claude'].every(s => {
+    const p = document.getElementById(`status-${s}`);
+    return p && p.classList.contains('ok');
+  });
+  const jiraOk = (() => {
+    const p = document.getElementById('status-jira');
+    return p && p.classList.contains('ok');
+  })();
+  const btn = document.getElementById('gen-btn');
+  const inp = document.getElementById('issue-input');
+  // Don't override disabled state while a generation is running
+  if (btn.innerHTML.includes('Generating')) return;
+  const hasJiraId = inp.value.trim().length > 0;
+  // Jira connection only required when a Feature ID has been entered
+  const canGenerate = baseOk && (!hasJiraId || jiraOk);
+  btn.disabled = !canGenerate;
+  inp.disabled = !jiraOk;
+  inp.placeholder = jiraOk
+    ? 'e.g. ARTNGCS-1054  or  ARTNGCS-101, ARTNGCS-102 (up to 5)'
+    : 'Jira not connected — Feature ID unavailable';
+}
+
+async function checkStatus() {
+  // 1. Server
+  setStatus('server', 'checking', 'Checking...');
+  setStatus('claude', 'checking', 'Checking...');
+  setStatus('jira',   'checking', 'Checking...');
+
+  let serverOk = false;
+  try {
+    const r = await fetch(`${API}/health`, { signal: AbortSignal.timeout(5000) });
+    const d = await r.json();
+    if (d.ok) {
+      setStatus('server', 'ok', `Connected  (up ${fmtUptime(d.uptime)})`);
+      serverOk = true;
+      // Also load config to confirm model/port
+      try {
+        const rc = await fetch(`${API}/config`);
+        const cfg = await rc.json();
+        API = `http://localhost:${cfg.port}`;
+        if (cfg.jiraBaseUrl) JIRA_BASE_URL = cfg.jiraBaseUrl.replace(/\/$/, '');
+      } catch {}
+    } else {
+      setStatus('server', 'err', 'Error');
+      setPillTip('server', 'Server returned an error.\nCheck the terminal running node src/server.js for details.');
+    }
+  } catch {
+    setStatus('server', 'err', 'Offline — run: node server.js');
+    setPillTip('server', 'Server is not running.\n\nFix:\n1. Open a terminal in the NexQA Hive folder\n2. Run: `node src/server.js`\n3. Refresh this page\n\nOr double-click `start.bat`');
+    setStatus('claude', 'unknown', 'N/A');
+    setStatus('jira',   'unknown', 'N/A');
+    return;
+  }
+
+  if (!serverOk) {
+    setStatus('claude', 'unknown', 'N/A');
+    setStatus('jira',   'unknown', 'N/A');
+    return;
+  }
+
+  // 2. Claude CLI (via server relay)
+  try {
+    const r = await fetch(`${API}/check-claude`, { signal: AbortSignal.timeout(12000) });
+    const d = await r.json();
+    if (d.ok) {
+      const ver        = d.version ? d.version.split('\n')[0] : '';
+      const authLabel  = d.authMethod === 'apikey' ? 'API Key' : 'OAuth';
+      setStatus('claude', 'ok', ver ? `Ready  (${ver})  [${authLabel}]` : `Ready  [${authLabel}]`);
+      setPillTip('claude', '');
+    } else {
+      const msg = d.notInstalled
+        ? 'Claude CLI not installed.\n\nFix:\nnpm install -g @anthropic-ai/claude-code\n\nor: winget install Anthropic.ClaudeCode'
+        : (d.error || 'Claude CLI error — check terminal for details.');
+      setStatus('claude', 'err', d.notInstalled ? 'Not installed' : 'Error');
+      setPillTip('claude', msg);
+    }
+  } catch {
+    setStatus('claude', 'err', 'Check timed out');
+    setPillTip('claude', 'Server did not respond in time.\nCheck terminal — is node src/server.js still running?');
+  }
+
+  // 3. Jira MCP (via server relay — longer timeout, involves a claude subprocess)
+  try {
+    const r = await fetch(`${API}/check-jira`, { signal: AbortSignal.timeout(30000) });
+    const d = await r.json();
+    if (d.ok) {
+      const authLabel = d.authMethod === 'pat' ? 'PAT' : 'OAuth';
+      setStatus('jira', 'ok', `Connected  [${authLabel}]`);
+      setPillTip('jira', '');
+    } else if (d.authFailed) {
+      const isPat = d.authMethod === 'pat';
+      setStatus('jira', 'err', isPat ? 'PAT invalid or expired' : 'Authentication failed');
+      const tip = isPat
+        ? 'Jira PAT is invalid or expired.\n\nFix:\n1. Go to Jira → Profile → Personal Access Tokens\n2. Create a new token\n3. Update jira.personalAccessToken in config.json\n4. Restart the server'
+        : 'Jira OAuth token expired.\n\nFix A: Set jira.personalAccessToken in config.json\nFix B: Run "claude mcp" in a terminal, select sap-jira and authenticate\n\nSee docs/DEBUG_GUIDE.md for details.';
+      setPillTip('jira', tip);
+    } else {
+      setStatus('jira', 'err', 'Unreachable — check VPN');
+      setPillTip('jira', (d.error || 'Jira MCP server not reachable.') + '\n\nFix: Connect to SAP VPN, then wait a few seconds for auto-retry.');
+    }
+  } catch {
+    setStatus('jira', 'err', 'Check timed out');
+    setPillTip('jira', 'Jira check timed out.\nCheck VPN connection and try again.');
+  }
+
+  // 4. Confluence / Wiki
+  checkWikiAccess();
+}
+
+async function checkWikiAccess() {
+  setStatus('wiki', 'unknown', 'Not configured');
+  setWikiInputEnabled(false, 'Wiki integration not available in this version');
+}
+
+function setWikiInputEnabled(enabled, disabledMsg) {
+  const errEl = document.getElementById('wiki-input-error');
+  if (enabled) {
+    if (errEl) errEl.style.display = 'none';
+  } else {
+    if (errEl) {
+      errEl.textContent = disabledMsg || 'Wiki unavailable — URLs will be ignored during generation';
+      errEl.style.display = 'block';
+    }
+  }
+  // Never disable the textarea — user must always be able to type/paste/select URLs.
+  // The pill status + inline message is enough to communicate the problem.
+}
+
+function fmtUptime(s) {
+  if (s < 60)   return `${s}s`;
+  if (s < 3600) return `${Math.floor(s/60)}m`;
+  return `${Math.floor(s/3600)}h ${Math.floor((s%3600)/60)}m`;
+}
+
+function renderHistory(h) {
+  const all = Object.values(h)
+    .sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt))
+    .slice(0, 20);
+  window._genHistAll = all;
+  renderHistoryItems(all, false);
+}
+
+function renderHistoryItems(allEntries, showAll) {
+  const SHOW_INITIAL = 5;
+  const list = document.getElementById('history-list');
+  if (!allEntries.length) {
+    list.innerHTML = '<tr><td colspan="6" class="history-empty">No generations yet.</td></tr>';
+    return;
+  }
+  const visible = showAll ? allEntries : allEntries.slice(0, SHOW_INITIAL);
+
+  const rowsHtml = visible.map(e => {
+    const genDate = e.generatedAt
+      ? new Date(e.generatedAt).toLocaleString()
+      : new Date(e.savedAt).toLocaleString();
+
+    const elapsed = e.elapsedMs
+      ? (() => { const s = Math.round(e.elapsedMs / 1000); return s < 60 ? `${s}s` : `${Math.floor(s/60)}m ${s%60}s`; })()
+      : '—';
+
+    const isMulti   = e.issueId.includes('+') && !e.issueId.startsWith('WIKI-');
+    const isWiki    = e.issueId.startsWith('WIKI-');
+    const isCustom  = e.issueId === 'CUSTOM-CONTEXT';
+    const idHtml  = isMulti
+      ? e.issueId.split('+').map(id => `<span style="display:block;font-size:0.78rem;">${escHtml(id)}</span>`).join('')
+      : `<span style="font-size:0.78rem;font-weight:600;">${escHtml(e.issueId)}</span>`;
+    const multiTag = isMulti
+      ? `<span style="font-size:0.63rem;background:#1E3A5F;color:#fff;border-radius:3px;padding:1px 5px;display:inline-block;margin-top:2px;">E2E</span>` : '';
+    const wikiTag  = isWiki
+      ? `<span style="font-size:0.63rem;background:#0891B2;color:#fff;border-radius:3px;padding:1px 5px;display:inline-block;margin-top:2px;">Wiki</span>` : '';
+    const customTag = isCustom
+      ? `<span style="font-size:0.63rem;background:#6B7280;color:#fff;border-radius:3px;padding:1px 5px;display:inline-block;margin-top:2px;">Custom</span>` : '';
+    const modeTag = (e.tcMode === 'concise')
+      ? `<span style="font-size:0.63rem;background:#D1FAE5;color:#065F46;border-radius:3px;padding:1px 5px;display:inline-block;margin-left:2px;">Concise</span>`
+      : (e.tcMode === 'both')
+      ? `<span style="font-size:0.63rem;background:#EDE9FE;color:#5B21B6;border-radius:3px;padding:1px 5px;display:inline-block;margin-left:2px;">Dual</span>`
+      : `<span style="font-size:0.63rem;background:#DBEAFE;color:#1D4ED8;border-radius:3px;padding:1px 5px;display:inline-block;margin-left:2px;">Standard</span>`;
+
+    const rawTitle = isCustom ? 'Custom Context' : (e.summary || '');
+    const titleHtml = rawTitle
+      ? `<span title="${escHtml(rawTitle)}">${escHtml(rawTitle.length > 65 ? rawTitle.slice(0, 65) + '…' : rawTitle)}</span>`
+      : `<span style="color:var(--sap-muted);">—</span>`;
+
+    const deleteBtn = `<button class="btn btn-ghost btn-sm" title="Delete" style="padding:2px 6px;font-size:0.72rem;color:var(--sap-error);"
+      onclick="deleteEntry('${escHtml(e.issueId)}')">&#10005;</button>`;
+
+    const openLink = e.filePath
+      ? `<a href="#" style="font-size:0.72rem;color:var(--sap-blue);text-decoration:none;display:block;"
+           onclick="event.preventDefault();openFile('${escHtml(e.filePath)}')">&#128196; Open</a>` : '';
+
+    return `<tr id="hi-${escHtml(e.issueId)}">
+      <td>${idHtml}${multiTag}${wikiTag}${customTag}${modeTag}</td>
+      <td>${titleHtml}${openLink}</td>
+      <td style="font-size:0.76rem;color:var(--sap-muted);">&#128197; ${genDate}</td>
+      <td style="font-size:0.76rem;color:var(--sap-muted);text-align:center;">&#9201; ${elapsed}</td>
+      <td style="text-align:center;"><span class="badge-count">${e.count} TCs</span></td>
+      <td style="text-align:center;">${deleteBtn}</td>
+    </tr>`;
+  }).join('');
+
+  let footerHtml = '';
+  if (!showAll && allEntries.length > SHOW_INITIAL) {
+    const more = allEntries.length - SHOW_INITIAL;
+    footerHtml = `<tr><td colspan="6" style="padding:8px 14px;text-align:center;border-top:1px solid var(--sap-border);">
+      <a href="#" style="font-size:0.74rem;color:var(--sap-blue);text-decoration:none;font-weight:600;"
+         onclick="event.preventDefault();window._genHistExpanded=true;renderHistoryItems(window._genHistAll,true);">
+        &#9660; Show more (${more} more)</a></td></tr>`;
+  } else if (showAll && allEntries.length > SHOW_INITIAL) {
+    footerHtml = `<tr><td colspan="6" style="padding:8px 14px;text-align:center;border-top:1px solid var(--sap-border);">
+      <a href="#" style="font-size:0.74rem;color:var(--sap-blue);text-decoration:none;font-weight:600;"
+         onclick="event.preventDefault();window._genHistExpanded=false;renderHistoryItems(window._genHistAll,false);">
+        &#9650; Show less</a></td></tr>`;
+  }
+
+  window._genHistExpanded = showAll;
+  list.innerHTML = rowsHtml + footerHtml;
+}
+
+async function openFile(filePath) {
+  try {
+    const res = await fetch(`${API}/open`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filePath })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    toast('File opened', 'ok');
+  } catch (err) {
+    const msg = err.message.includes('File not found')
+      ? `File not found — it may have been moved or deleted`
+      : `Cannot open file: ${err.message}`;
+    toast(msg, 'err');
+  }
+}
+
+async function deleteEntry(issueId) {
+  if (!confirm(`Delete history entry and file for ${issueId}?`)) return;
+  try {
+    const res = await fetch(`${API}/history/${encodeURIComponent(issueId)}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    if (window._genHistAll) {
+      window._genHistAll = window._genHistAll.filter(e => e.issueId !== issueId);
+      renderHistoryItems(window._genHistAll, window._genHistExpanded || false);
+    }
+    toast(`Deleted ${issueId}`, 'ok');
+  } catch (err) {
+    toast(`Delete failed: ${err.message}`, 'err');
+  }
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+function openModal(issueId, savedPath) {
+  pendingIssueId = issueId;
+  document.getElementById('modal-path').textContent = savedPath;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('show');
+  pendingIssueId = null;
+}
+
+function confirmRegenerate() {
+  const id = pendingIssueId;
+  closeModal();
+  runGenerate([id]);
+}
+
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+document.getElementById('issue-input').addEventListener('input', function() {
+  const ids = this.value.split(',').map(s => s.trim()).filter(Boolean);
+  const hint = document.getElementById('input-hint');
+  hint.style.display = ids.length > 1 ? 'block' : 'none';
+  syncGenerateBtn();
+});
+
+// ── Generate flow ─────────────────────────────────────────────────────────────
+async function onGenerate() {
+  const raw       = document.getElementById('issue-input').value.trim().toUpperCase();
+  const wikiRaw   = (document.getElementById('wiki-input')?.value || '').trim();
+  const wikiUrls  = wikiRaw.split('\n').map(u => u.trim()).filter(Boolean);
+  const customRaw = (document.getElementById('extra-instructions')?.value || '').trim();
+
+  if (!raw && !wikiUrls.length && !customRaw) {
+    toast('Enter a Feature ID, Wiki URL, or Custom Context — at least one is required', 'err');
+    return;
+  }
+  if (raw) {
+    // Parse comma-separated IDs
+    const ids = raw.split(',').map(s => s.trim()).filter(Boolean);
+    if (ids.length > 5) { toast('Maximum 5 Feature IDs allowed', 'err'); return; }
+    const invalid = ids.filter(id => !/^[A-Z][A-Z0-9_]+-\d+$/.test(id));
+    if (invalid.length) { toast(`Invalid ID format: ${invalid.join(', ')}`, 'err'); return; }
+  }
+  const invalidWiki = wikiUrls.filter(u => !u.startsWith('https://wiki.one.int.sap/'));
+  if (invalidWiki.length) {
+    const errEl = document.getElementById('wiki-input-error');
+    errEl.textContent = 'URLs must start with https://wiki.one.int.sap/ — ' + invalidWiki.slice(0, 2).join(', ');
+    errEl.style.display = 'block';
+    if (document.getElementById('wiki-panel-body').style.display === 'none') togglePanel('wiki-panel');
+    return;
+  }
+  document.getElementById('wiki-input-error').style.display = 'none';
+  if (wikiUrls.length > 5) { toast('Maximum 5 Wiki URLs allowed', 'err'); return; }
+
+  // Wiki URLs are sent to the server — fetched via Confluence MCP server
+
+  // Save wiki URLs to history before generating
+  if (wikiUrls.length) saveWikiHistory(wikiUrls);
+
+  const ids = raw ? raw.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+  try { await fetch(`${API}/health`); }
+  catch {
+    setStatus('server', 'err', 'Offline — run: node server.js');
+    toast('Server is offline — run: node server.js', 'err');
+    return;
+  }
+
+  // History check only relevant for single Jira ID
+  if (ids.length === 1) {
+    const history = await loadHistory();
+    if (history[ids[0]]) { openModal(ids[0], history[ids[0]].savedPath); return; }
+  }
+
+  // Re-read wiki textarea right before submit — guards against any async mutation
+  const wikiUrlsFinal = (document.getElementById('wiki-input')?.value || '')
+    .trim().split('\n').map(u => u.trim()).filter(u => u.startsWith('https://wiki.one.int.sap/'));
+  runGenerate(ids, wikiUrlsFinal);
+}
+
+function runGenerate(ids, wikiUrls = []) {
+  document.getElementById('result-box').style.display = 'none';
+  setGenerating(true);
+  initPanel();
+  streamGenerate(ids, wikiUrls);
+}
+
+// ── Abort controller + progress log ──────────────────────────────────────────
+let currentController = null;
+let currentGeneratingId = null;
+let progressLog = [];
+let activeStepLabel = '';
+
+// ── TC Mode ───────────────────────────────────────────────────────────────────
+let tcMode = 'standard';
+const MODE_DESC = {
+  standard: 'Full coverage — all AC, child stories, all 4 TC types',
+  concise:  'Essentials only — happy path, key negatives, no duplication',
+  both:     'Dual mode — Standard + Concise generated together, saved as 2 sheets in one Excel file'
+};
+function setMode(m) {
+  tcMode = m;
+  document.getElementById('mode-btn-standard').className = 'mode-btn' + (m === 'standard' ? ' mode-btn-active-standard' : '');
+  document.getElementById('mode-btn-concise').className  = 'mode-btn' + (m === 'concise'  ? ' mode-btn-active-concise'  : '');
+  document.getElementById('mode-btn-both').className     = 'mode-btn' + (m === 'both'     ? ' mode-btn-active-both'     : '');
+  document.getElementById('mode-desc').textContent = MODE_DESC[m];
+}
+
+function updateReviewStepVisibility() {
+  const enabled = document.getElementById('enable-review').checked;
+  const ps3  = document.getElementById('ps3');
+  const pc2  = document.getElementById('pc2');
+  const pi4  = document.getElementById('pi4');
+  const hint = document.getElementById('review-step-hint');
+  ps3.style.display  = enabled ? '' : 'none';
+  pc2.style.display  = enabled ? '' : 'none';
+  pi4.textContent    = enabled ? '4' : '3';
+  hint.textContent   = enabled ? '(Step 3 — refines TCs after generation)' : '(disabled — Build Excel becomes Step 3)';
+}
+
+function logProgress(msg) {
+  const ts = new Date().toLocaleTimeString();
+  progressLog.push(`[${ts}]  ${msg}`);
+}
+
+function onExit() {
+  if (!currentController) return;
+  document.getElementById('exit-confirm-overlay').style.display = 'flex';
+}
+
+function onExitYes() {
+  document.getElementById('exit-confirm-overlay').style.display = 'none';
+  // Tell server to kill the subprocess immediately, then close the SSE connection
+  if (currentGeneratingId) {
+    fetch(`${API}/abort`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ issueId: currentGeneratingId })
+    }).catch(() => {}); // fire-and-forget
+  }
+  if (currentController) currentController.abort();
+}
+
+function onExitNo() {
+  document.getElementById('exit-confirm-overlay').style.display = 'none';
+}
+
+function closeExitModal() {
+  document.getElementById('exit-modal-overlay').style.display = 'none';
+}
+
+function showExitModal(stoppedAt) {
+  document.getElementById('exit-modal-step').textContent = stoppedAt || 'Unknown step';
+  document.getElementById('exit-modal-log').textContent  = progressLog.join('\n') || '(no log)';
+  document.getElementById('exit-modal-overlay').style.display = 'flex';
+}
+
+async function streamGenerate(ids, wikiUrls = []) {
+  const isMulti  = Array.isArray(ids) ? ids.length > 1 : false;
+  const idsArray = Array.isArray(ids) ? ids : [ids];
+  const jobKey   = idsArray.length ? idsArray.join('+') : (wikiUrls.length ? 'wiki' : 'custom-context');
+
+  // Set step 1 label based on what inputs are active
+  const hasJiraInput   = idsArray.length > 0;
+  const hasWikiInput   = wikiUrls.length > 0;
+  const step1Label = hasJiraInput && hasWikiInput ? 'Fetch Jira + Wiki'
+                   : hasWikiInput                 ? 'Fetch Wiki Pages'
+                   : hasJiraInput                 ? 'Fetch Jira Feature'
+                   :                               'Prepare Context';
+  document.querySelector('#ps1 .prog-step-name').textContent = step1Label;
+
+  const enableReview = document.getElementById('enable-review').checked;
+
+  let activeStep = 0;
+  progressLog = [];
+  document.getElementById('project-access-hint').style.display = 'none';
+  currentController = new AbortController();
+  currentGeneratingId = jobKey;
+
+  try {
+    const extraInstructions = (document.getElementById('extra-instructions').value || '').trim();
+    const enableReview = document.getElementById('enable-review').checked;
+    const wikiUrlsSend = wikiUrls.length ? wikiUrls
+      : (document.getElementById('wiki-input')?.value || '').trim().split('\n').map(u => u.trim()).filter(u => u.startsWith('https://wiki.one.int.sap/'));
+    const body = { issueIds: idsArray, wikiUrls: wikiUrlsSend, extraInstructions, tcMode, enableReview };
+
+    const resp = await fetch(`${API}/generate`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(body),
+      signal:  currentController.signal
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.error || 'Server error');
+    }
+
+    const reader  = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let   buf     = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        const event = JSON.parse(line.slice(5).trim());
+
+        if (event.type === 'jira-details-multi') {
+          // Switch panel to multi-card mode: hide static card
+          _multiCardMode = true;
+          document.getElementById('jira-panel').style.display = 'none';
+          document.getElementById('jira-panel-wrap').classList.add('visible');
+        }
+
+        if (event.type === 'jira-details') {
+          renderJiraPanel(event);
+        }
+
+        if (event.type === 'progress') {
+          const n = event.step;
+          const stepNames = { 1: step1Label, 2:'Generate Test Cases', 3: enableReview ? 'Claude Review & Refine' : 'Build Excel', 4:'Build Excel' };
+          activeStepLabel = `Step ${n} — ${stepNames[n] || ''}: ${event.msg}`;
+          logProgress(activeStepLabel);
+          if (activeStep && activeStep !== n) finishStep(activeStep, 'Done');
+          if (activeStep !== n) { startStep(n, event.msg); activeStep = n; }
+          else document.getElementById(`pm${n}`).textContent = event.msg;
+        }
+
+        if (event.type === 'done') {
+          if (activeStep) finishStep(activeStep, 'Done');
+          finishStep(4, 'Ready to save');
+          completeOverall();
+          setGenerating(false);
+          currentController = null; currentGeneratingId = null;
+          showResult(event.issueId, event.count, event.summary, event.preview, event.elapsedMs, event.e2eCount || 0, event.typeCounts || {}, event.tcMode || 'standard', event.countConcise, event.typeCountsConcise || {});
+          const s = event.elapsedMs ? Math.round(event.elapsedMs / 1000) : 0;
+          const elapsed = s < 60 ? `${s}s` : `${Math.floor(s/60)}m ${s%60}s`;
+          const e2eNote = event.e2eCount ? ` (incl. ${event.e2eCount} E2E)` : '';
+          toast(`${event.count} test cases generated in ${elapsed}${e2eNote}!`, 'ok');
+          logProgress(`Completed — ${event.count} TCs in ${elapsed}${e2eNote}`);
+          loadHistory();
+        }
+
+        if (event.type === 'error') {
+          if (activeStep) errorStep(activeStep, event.msg);
+          logProgress(`ERROR: ${event.msg}`);
+          toast(event.msg, 'err');
+          setGenerating(false);
+          currentController = null; currentGeneratingId = null;
+          if (event.authFailed) {
+            setStatus('jira', 'err', 'Authentication failed');
+            setJiraAuthBar(true);
+          }
+          if (activeStep === 1 && /not found|permission|forbidden|access denied|project.*access|does not exist/i.test(event.msg || '')) {
+            document.getElementById('project-access-hint').style.display = 'block';
+          }
+        }
+      }
+    }
+  } catch (err) {
+    const wasAborted = err.name === 'AbortError';
+    if (activeStep) errorStep(activeStep, wasAborted ? 'Stopped by user' : err.message);
+    else errorStep(1, wasAborted ? 'Stopped by user' : err.message);
+    setGenerating(false);
+    currentController = null; currentGeneratingId = null;
+    if (wasAborted) {
+      logProgress('Execution stopped by user.');
+      showExitModal(activeStepLabel || 'Initialising');
+    } else {
+      logProgress(`ERROR: ${err.message}`);
+      toast(err.message, 'err');
+    }
+  }
+}
+
+// ── Save flow ─────────────────────────────────────────────────────────────────
+async function onSave() {
+  if (!currentIssueId) { toast('No generated data to save', 'err'); return; }
+
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Saving...';
+
+  startStep(4, 'Opening Save As dialog...');
+  document.getElementById(`pm4`).textContent = 'Opening Save As dialog...';
+
+  try {
+    const res = await fetch(`${API}/save-dialog`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ issueId: currentIssueId })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Save failed');
+
+    if (data.cancelled) {
+      finishStep(4, 'Save cancelled');
+      toast('Save cancelled', 'err');
+      return;
+    }
+
+    finishStep(4, `Saved → ${data.savedPath}`);
+    completeOverall();
+    showSavedPath(data.savedPath);
+    toast('File saved successfully', 'ok');
+    loadHistory();
+
+  } catch (err) {
+    errorStep(4, err.message);
+    toast(err.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '&#128190; Save As…';
+  }
+}
+
+function showSavedPath(p) {
+  const el = document.getElementById('saved-path-display');
+  document.getElementById('saved-path-val').textContent = p;
+  el.style.display = 'flex';
+}
+
+// ── Jira re-authentication ────────────────────────────────────────────────────
+
+// ── Custom Context History ────────────────────────────────────────────────────
+
+function toggleInstrHistory(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('instr-hist-dropdown');
+  if (dd.style.display === 'none') {
+    loadInstrHistory();
+    dd.style.display = 'block';
+  } else {
+    dd.style.display = 'none';
+  }
+}
+
+async function loadInstrHistory() {
+  const list = document.getElementById('instr-hist-list');
+  list.innerHTML = '<div style="padding:8px 12px;font-size:0.75rem;color:var(--sap-muted);">Loading...</div>';
+  try {
+    const r = await fetch(`${API}/instructions-history`);
+    const items = await r.json();
+    if (!items.length) {
+      list.innerHTML = '<div style="padding:10px 12px;font-size:0.75rem;color:var(--sap-muted);">No history yet.</div>';
+      return;
+    }
+    renderInstrItems(items, false);
+  } catch {
+    list.innerHTML = '<div style="padding:10px 12px;font-size:0.75rem;color:var(--sap-error);">Failed to load history.</div>';
+  }
+}
+
+function renderInstrItems(allItems, showAll) {
+  const SHOW_INITIAL = 5;
+  const SHOW_MAX     = 20;
+  const TEXT_LINES   = 3;
+  const COLLAPSED_H  = `${TEXT_LINES * 1.4 * 0.76}rem`;
+  const list         = document.getElementById('instr-hist-list');
+  const visible      = showAll ? allItems.slice(0, SHOW_MAX) : allItems.slice(0, SHOW_INITIAL);
+
+  const itemsHtml = visible.map((item, i) => {
+    const realIdx = allItems.indexOf(item);
+    const text    = typeof item === 'string' ? item : item.text;
+    const ids     = typeof item === 'object' && item.issueIds ? item.issueIds.join(', ') : '';
+    const savedAt = typeof item === 'object' && item.savedAt
+      ? new Date(item.savedAt).toLocaleString() : '';
+    const meta      = [ids, savedAt].filter(Boolean).join(' · ');
+    const lineCount = text.split('\n').length;
+    const needsToggle = lineCount > TEXT_LINES;
+    return `
+    <div class="instr-hist-item" style="display:flex;align-items:flex-start;gap:6px;padding:8px 10px;border-bottom:1px solid var(--sap-border);cursor:pointer;"
+         onclick="useInstrHistory(${realIdx})">
+      <div style="flex:1;min-width:0;">
+        ${meta ? `<div style="font-size:0.68rem;color:var(--sap-blue);font-weight:600;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(meta)}</div>` : ''}
+        <div id="instr-text-${i}" style="font-size:0.76rem;color:var(--sap-text);line-height:1.4;white-space:pre-wrap;word-break:break-word;${needsToggle ? `max-height:${COLLAPSED_H};overflow:hidden;` : ''}">${escHtml(text)}</div>
+        ${needsToggle ? `<a href="#" id="instr-tog-${i}"
+          style="font-size:0.72rem;color:var(--sap-blue);text-decoration:none;font-weight:600;display:inline-block;margin-top:2px;"
+          onclick="event.preventDefault();event.stopPropagation();
+            var el=document.getElementById('instr-text-${i}');
+            var lk=document.getElementById('instr-tog-${i}');
+            if(el.style.maxHeight){el.style.maxHeight='';el.style.overflow='visible';lk.textContent='Show less';}
+            else{el.style.maxHeight='${COLLAPSED_H}';el.style.overflow='hidden';lk.textContent='Show more';}">Show more</a>` : ''}
+      </div>
+      <button onclick="deleteInstrHistory(event,${i})" title="Remove"
+        style="flex-shrink:0;background:none;border:none;color:var(--sap-muted);cursor:pointer;font-size:0.8rem;padding:0 2px;line-height:1;">&#10005;</button>
+    </div>`;
+  }).join('');
+
+  let footerHtml = '';
+  if (!showAll && allItems.length > SHOW_INITIAL) {
+    const more = Math.min(allItems.length, SHOW_MAX) - SHOW_INITIAL;
+    footerHtml = `<div style="padding:7px 12px;text-align:center;border-top:1px solid var(--sap-border);">
+      <a href="#" style="font-size:0.74rem;color:var(--sap-blue);text-decoration:none;font-weight:600;"
+         onclick="event.preventDefault();event.stopPropagation();window._instrAll=window._instrAll||[];renderInstrItems(window._instrAll,true);">
+        &#9660; Show more (${more} more)</a></div>`;
+  } else if (showAll && allItems.length > SHOW_INITIAL) {
+    footerHtml = `<div style="padding:7px 12px;text-align:center;border-top:1px solid var(--sap-border);">
+      <a href="#" style="font-size:0.74rem;color:var(--sap-blue);text-decoration:none;font-weight:600;"
+         onclick="event.preventDefault();event.stopPropagation();renderInstrItems(window._instrAll,false);">
+        &#9650; Show less</a></div>`;
+  }
+
+  window._instrAll  = allItems;
+  list.innerHTML    = itemsHtml + footerHtml;
+}
+
+function useInstrHistory(idx) {
+  const items = window._instrAll;
+  if (!items || !items[idx]) return;
+  const item = items[idx];
+  const text = typeof item === 'string' ? item : item.text;
+  document.getElementById('extra-instructions').value = text;
+  document.getElementById('instr-hist-dropdown').style.display = 'none';
+}
+
+async function deleteInstrHistory(e, idx) {
+  e.stopPropagation();
+  await fetch(`${API}/instructions-history/${idx}`, { method: 'DELETE' });
+  loadInstrHistory();
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', e => {
+  const dd = document.getElementById('instr-hist-dropdown');
+  if (dd && !dd.contains(e.target) && e.target.id !== 'instr-hist-btn') {
+    dd.style.display = 'none';
+  }
+  const wd = document.getElementById('wiki-hist-dropdown');
+  if (wd && !wd.contains(e.target) && e.target.id !== 'wiki-hist-btn') {
+    wd.style.display = 'none';
+  }
+});
+
+// ── Wiki URL history (server-side file, mirrors instructions_history pattern) ──
+const WIKI_HIST_MAX = 20;
+
+async function saveWikiHistory(urls) {
+  // Server saves on /generate — this is a no-op kept for call-site compatibility
+}
+
+async function loadWikiHistoryItems() {
+  try {
+    const r = await fetch(`${API}/wiki-history`);
+    return await r.json();
+  } catch { return []; }
+}
+
+function toggleWikiHistory(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('wiki-hist-dropdown');
+  if (dd.style.display === 'none') {
+    loadWikiHistory();
+    dd.style.display = 'block';
+  } else {
+    dd.style.display = 'none';
+  }
+}
+
+async function loadWikiHistory() {
+  const list  = document.getElementById('wiki-hist-list');
+  list.innerHTML = '<div style="padding:8px 12px;font-size:0.75rem;color:var(--sap-muted);">Loading...</div>';
+  const items = await loadWikiHistoryItems();
+  window._wikiAll = items;
+  if (!items.length) {
+    list.innerHTML = '<div style="padding:10px 12px;font-size:0.75rem;color:var(--sap-muted);">No history yet.</div>';
+    return;
+  }
+  renderWikiHistItems(items, false);
+}
+
+function renderWikiHistItems(allItems, showAll) {
+  const SHOW_INITIAL = 5;
+  const SHOW_MAX     = 20;
+  const TEXT_LINES   = 3;
+  const COLLAPSED_H  = `${TEXT_LINES * 1.4 * 0.76}rem`;
+  const list         = document.getElementById('wiki-hist-list');
+  const visible      = showAll ? allItems.slice(0, SHOW_MAX) : allItems.slice(0, SHOW_INITIAL);
+
+  const itemsHtml = visible.map((item, i) => {
+    const realIdx  = allItems.indexOf(item);
+    const urlLines = item.urls.join('\n');
+    const savedAt  = item.savedAt ? new Date(item.savedAt).toLocaleString() : '';
+    const lineCount    = item.urls.length;
+    const needsToggle  = lineCount > TEXT_LINES;
+    return `
+    <div class="instr-hist-item" style="display:flex;align-items:flex-start;gap:6px;padding:8px 10px;border-bottom:1px solid var(--sap-border);cursor:pointer;"
+         onclick="useWikiHistory(${realIdx})">
+      <div style="flex:1;min-width:0;">
+        ${savedAt ? `<div style="font-size:0.68rem;color:var(--sap-blue);font-weight:600;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(savedAt)}</div>` : ''}
+        <div id="wiki-text-${i}" style="font-size:0.74rem;color:var(--sap-text);line-height:1.4;white-space:pre-wrap;word-break:break-all;font-family:'Courier New',monospace;${needsToggle ? `max-height:${COLLAPSED_H};overflow:hidden;` : ''}">${escHtml(urlLines)}</div>
+        ${needsToggle ? `<a href="#" id="wiki-tog-${i}"
+          style="font-size:0.72rem;color:var(--sap-blue);text-decoration:none;font-weight:600;display:inline-block;margin-top:2px;"
+          onclick="event.preventDefault();event.stopPropagation();
+            var el=document.getElementById('wiki-text-${i}');
+            var lk=document.getElementById('wiki-tog-${i}');
+            if(el.style.maxHeight){el.style.maxHeight='';el.style.overflow='visible';lk.textContent='Show less';}
+            else{el.style.maxHeight='${COLLAPSED_H}';el.style.overflow='hidden';lk.textContent='Show more';}">Show more</a>` : ''}
+      </div>
+      <button onclick="deleteWikiHistory(event,${realIdx})" title="Remove"
+        style="flex-shrink:0;background:none;border:none;color:var(--sap-muted);cursor:pointer;font-size:0.8rem;padding:0 2px;line-height:1;">&#10005;</button>
+    </div>`;
+  }).join('');
+
+  let footerHtml = '';
+  if (!showAll && allItems.length > SHOW_INITIAL) {
+    const more = Math.min(allItems.length, SHOW_MAX) - SHOW_INITIAL;
+    footerHtml = `<div style="padding:7px 12px;text-align:center;border-top:1px solid var(--sap-border);">
+      <a href="#" style="font-size:0.74rem;color:var(--sap-blue);text-decoration:none;font-weight:600;"
+         onclick="event.preventDefault();event.stopPropagation();window._wikiAll=window._wikiAll||[];renderWikiHistItems(window._wikiAll,true);">
+        &#9660; Show more (${more} more)</a></div>`;
+  } else if (showAll && allItems.length > SHOW_INITIAL) {
+    footerHtml = `<div style="padding:7px 12px;text-align:center;border-top:1px solid var(--sap-border);">
+      <a href="#" style="font-size:0.74rem;color:var(--sap-blue);text-decoration:none;font-weight:600;"
+         onclick="event.preventDefault();event.stopPropagation();renderWikiHistItems(window._wikiAll,false);">
+        &#9650; Show less</a></div>`;
+  }
+
+  window._wikiAll = allItems;
+  list.innerHTML  = itemsHtml + footerHtml;
+}
+
+function useWikiHistory(idx) {
+  const items = window._wikiAll;
+  if (!items || !items[idx]) return;
+  document.getElementById('wiki-input').value = items[idx].urls.join('\n');
+  document.getElementById('wiki-hist-dropdown').style.display = 'none';
+  // Open the panel so the user can see the populated URL and it's confirmed visible
+  if (document.getElementById('wiki-panel-body').style.display === 'none') {
+    togglePanel('wiki-panel');
+  }
+}
+
+async function deleteWikiHistory(e, idx) {
+  e.stopPropagation();
+  try {
+    await fetch(`${API}/wiki-history/${idx}`, { method: 'DELETE' });
+  } catch {}
+  loadWikiHistory();
+}
+
+function copyWikiInput() {
+  const val = document.getElementById('wiki-input').value;
+  if (!val.trim()) return;
+  navigator.clipboard.writeText(val).then(() => toast('URLs copied to clipboard', 'ok')).catch(() => {
+    document.getElementById('wiki-input').select();
+    document.execCommand('copy');
+    toast('URLs copied', 'ok');
+  });
+}
+
+function clearWikiInput() {
+  document.getElementById('wiki-input').value = '';
+  document.getElementById('wiki-input-error').style.display = 'none';
+}
+
+// ── Setup Guide Modal ─────────────────────────────────────────────────────────
+function openSG(tabId) {
+  document.getElementById('sg-overlay').classList.add('open');
+  if (tabId) switchSGTab(tabId, null);
+}
+function closeSG() {
+  document.getElementById('sg-overlay').classList.remove('open');
+}
+function switchSGTab(id, btn) {
+  document.querySelectorAll('.sg-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sg-tab').forEach(t => t.classList.remove('active'));
+  const panel = document.getElementById(`sg-${id}`);
+  if (panel) panel.classList.add('active');
+  if (btn) btn.classList.add('active');
+  else {
+    // find the matching tab by onclick attribute
+    document.querySelectorAll('.sg-tab').forEach(t => {
+      if (t.getAttribute('onclick') && t.getAttribute('onclick').includes(`'${id}'`)) t.classList.add('active');
+    });
+  }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSG(); });
+
+// ── Pill help tooltips ────────────────────────────────────────────────────────
+const _pillTips = {};
+function setPillTip(service, text) { _pillTips[service] = text; }
+function togglePillTip(service, e) {
+  e.stopPropagation();
+  const tip = document.getElementById(`tip-${service}`);
+  if (!tip) return;
+  const isVisible = tip.classList.contains('visible');
+  // close all
+  document.querySelectorAll('.pill-tooltip').forEach(t => t.classList.remove('visible'));
+  if (!isVisible) {
+    tip.innerHTML = (_pillTips[service] || 'No fix steps available.')
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\n/g,'<br>');
+    tip.classList.add('visible');
+  }
+}
+function hidePillTip(service) {
+  const tip = document.getElementById(`tip-${service}`);
+  if (tip) tip.classList.remove('visible');
+}
+document.addEventListener('click', () => {
+  document.querySelectorAll('.pill-tooltip').forEach(t => t.classList.remove('visible'));
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+checkStatus();
+setInterval(checkStatus, 20 * 60 * 1000); // poll every 20 minutes
+
+// Detect server restart: if uptime resets, reload the page so the new session is clean
+let _lastUptime = null;
+setInterval(() => {
+  fetch('/health').then(r => r.json()).then(d => {
+    if (_lastUptime !== null && d.uptime < _lastUptime - 5) location.reload();
+    _lastUptime = d.uptime;
+  }).catch(() => { _lastUptime = null; });
+}, 5000);
+
+loadHistory();
+</script>
+</body>
+</html>

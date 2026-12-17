@@ -1,0 +1,29 @@
+{
+  "mcpServers": {},
+  "env": {},
+  "permissions": {
+    "allow": [
+      "Bash(claude mcp *)",
+      "Bash(npm install*)",
+      "Bash(npm cache *)",
+      "Bash(node *)",
+      "Bash(cmd *)",
+      "Bash(powershell *)"
+    ]
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": ["sap-jira"],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/protect-git-push.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

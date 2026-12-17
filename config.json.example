@@ -1,0 +1,24 @@
+{
+  "server": {
+    "port": 3131
+  },
+  "claude": {
+    "model": "claude-sonnet-4-6",
+    "timeoutSeconds": 1800,
+    "apiKey": "",
+    "dumpReview": false,
+    "reviewDescriptionCap": 0
+  },
+  "jira": {
+    "mcpServerName": "sap-jira",
+    "maxChildFetch": 20,
+    "maxIssuesPerRun": 5,
+    "baseUrl": "https://jira.tools.sap",
+    "personalAccessToken": ""
+  },
+  "confluence": {
+    "mcpServerName": "sap-confluence",
+    "maxChildDepth": 2,
+    "dumpWikiContent": false
+  }
+}

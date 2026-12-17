@@ -1,0 +1,87 @@
+# Dependencies
+node_modules/
+
+# Runtime config — contains API keys and PATs, never commit
+config.json
+config.json.bak
+
+# Generated data — personal, machine-specific
+data/tc_history.json
+data/version_history.json
+data/instructions_history.json
+data/wiki_history.json
+data/wiki_dump.txt
+data/review_dump.txt
+
+# Session log files
+logs/
+
+# Generated output files
+*.xlsx
+*.pptx
+*.docx
+*.html.bak
+*.tmp
+
+# Diagnostic / temp scripts
+generate_sample.js
+generate_sample2.js
+test_239_live.js
+diagnostic.js
+_diag.bat
+
+# Claude Code — exclude personal/local files only
+.claude/settings.local.json
+.mcp.json
+
+# Cleanup / archive folder
+_cleanup/
+
+# Confluence tool — standalone utility, not part of core app
+confluence-tool/
+
+# Build scripts — PowerShell wrappers for local dev only
+_build.ps1
+_build_ascii.ps1
+
+# Planning notes / personal cheatsheets
+ENHANCEMENT_MULTI_SOURCE_TC.md
+GIT_COMMANDS.txt
+NexQA_HIVE_RoadMap.txt
+NexQA_HIVE_Features_BusinessDeck.txt
+
+# Future/planned feature docs
+docs/ATTACHMENT_UPLOAD_PLAN.md
+docs/agentic/
+docs/Next Phase/
+
+# Local reference docs
+docs/INSTALL.md
+docs/QUICK_START.md
+docs/MCP_SAP_JIRA_SETUP.md
+docs/FAQ.md
+docs/DEBUG_GUIDE.md
+docs/DESIGN_DOCUMENT.md
+docs/BUILD.md
+docs/PACKAGE_BUILD.md
+docs/GIT_GUIDE.md
+docs/SETUP_GUIDE.html
+
+# Build artifacts
+dist/
+.tmp/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE
+.vscode/settings.json
+*.swp
+*.swo
+*~
+
+# Local overrides
+*.local.md
+*.local.json

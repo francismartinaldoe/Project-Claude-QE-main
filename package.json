@@ -1,0 +1,20 @@
+{
+  "dependencies": {
+    "docx": "^9.6.1",
+    "jszip": "^3.10.1",
+    "pptxgenjs": "^4.0.1",
+    "xlsx-js-style": "^1.2.0"
+  },
+  "devDependencies": {
+    "jest": "^30.4.2"
+  },
+  "scripts": {
+    "test": "jest src/unit.test.js --verbose"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testTimeout": 15000,
+    "testMatch": ["<rootDir>/src/unit.test.js"],
+    "testPathIgnorePatterns": ["<rootDir>/unit_test/", "<rootDir>/node_modules/"]
+  }
+}
